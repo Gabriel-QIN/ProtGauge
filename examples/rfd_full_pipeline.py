@@ -35,33 +35,33 @@ class RFDiffusionPipeline:
     
     DESIGN_CONFIGS = {
         "protein_binder": {
-            "description": "蛋白-蛋白 Binder (50-100 aa)",
+            "description": "Protein-protein binder (50-100 aa)",
             "mode": "protein_binder",
             "target_pdb": "structures/target.pdb",  # User must provide
             "binder_len": "50-100",
             "num_designs": 5,
         },
         "small_molecule_binder": {
-            "description": "蛋白-小分子 Binder (100-200 aa)",
+            "description": "Protein-small molecule binder (100-200 aa)",
             "mode": "small_molecule",
             "binder_len": "100-200",
             "num_designs": 5,
             # Requires ligand definition in constraints
         },
         "enzyme": {
-            "description": "酶设计 (200-300 aa)",
+            "description": "Enzyme design (200-300 aa)",
             "mode": "enzyme",
             "constraints_file": "constraints/enzyme_active_site.json",
             "num_designs": 5,
         },
         "metal_ion_binder": {
-            "description": "金属离子结合蛋白 (100-250 aa)",
+            "description": "Metal ion binding protein (100-250 aa)",
             "mode": "metal_ion",
             "metal": "ZN",
             "num_designs": 5,
         },
         "nucleic_acid_binder": {
-            "description": "DNA/RNA 结合蛋白 (150-300 aa)",
+            "description": "DNA/RNA binding protein (150-300 aa)",
             "mode": "nucleic_acid_binder",
             "nucleic_acid": "DNA",
             "binder_len": "150-300",

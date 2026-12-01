@@ -1,24 +1,24 @@
-# RFdiffusion + ProtGauge 工作流
+# RFdiffusion + ProtGauge Workflow
 
-完整的蛋白设计 → 评估 → 优化管道
+A complete protein design -> evaluation -> optimization pipeline
 
-## 安装
+## Installation
 
 ### 1. RFdiffusion
 
 ```bash
-# 克隆仓库
+# Clone the repository
 git clone https://github.com/RosettaCommons/RFdiffusion.git
 cd RFdiffusion
 
-# 安装依赖
+# Install dependencies
 pip install -e .
 
-# 下载模型权重 (~1.5 GB)
+# Download model weights (~1.5 GB)
 python scripts/download_models.py
 ```
 
-### 2. 验证安装
+### 2. Check the installation
 
 ```bash
 python -c "from rf_diffusion.inference import Diffuser; print('RFdiffusion OK')"
@@ -27,9 +27,9 @@ python -c "import torch; print(f'PyTorch: {torch.__version__}'); print(f'CUDA: {
 
 ---
 
-## 工作流 1: 单体蛋白设计
+## Workflow 1: Monomer design
 
-### 步骤 1: 生成设计
+### Step 1: Generate designs
 
 ```bash
 python RFdiffusion/scripts/inference.py \
@@ -39,7 +39,7 @@ python RFdiffusion/scripts/inference.py \
   --design_steps 50
 ```
 
-### 步骤 2: 评估所有设计
+### Step 2: Evaluate every design
 
 ```bash
 cd ProtGauge
@@ -47,7 +47,7 @@ python examples/developability_batch.py ../RFdiffusion/outputs/monomer_designs/ 
   --output monomer_evaluation.csv
 ```
 
-### 步骤 3: 筛选最佳设计
+### Step 3: Select the best designs
 
 ```bash
 python examples/filter_designs.py monomer_evaluation.csv \
@@ -59,17 +59,17 @@ python examples/filter_designs.py monomer_evaluation.csv \
 
 ---
 
-## 工作流 2: 蛋白-蛋白 Binder 设计
+## Workflow 2: Protein-protein binder design
 
-### 步骤 1: 准备靶点
+### Step 1: Prepare the target
 
 ```bash
-# 下载靶点结构
+# Download the target structure
 wget https://files.rcsb.org/download/1MBN.pdb
 mv 1MBN.pdb structures/target.pdb
 ```
 
-### 步骤 2: 生成 Binder
+### Step 2: Generate binders
 
 ```bash
 python RFdiffusion/scripts/inference.py \
@@ -80,7 +80,7 @@ python RFdiffusion/scripts/inference.py \
   --num_designs 10
 ```
 
-### 步骤 3: 评估 Binder
+### Step 3: Evaluate the binders
 
 ```bash
 cd ProtGauge
@@ -92,7 +92,7 @@ for design in ../RFdiffusion/outputs/binders/*.pdb; do
 done
 ```
 
-### 步骤 4: 分析结果
+### Step 4: Analyze the results
 
 ```bash
 python << 'EOF'
@@ -120,12 +120,12 @@ EOF
 
 ---
 
-## 工作流 3: 酶活性位点设计
+## Workflow 3: Enzyme active site design
 
-### 步骤 1: 定义活性位点
+### Step 1: Define the active site
 
 ```bash
-# 创建约束文件 (constraints.json)
+# Create the constraint file (constraints.json)
 {
   "active_site_residues": [12, 34, 56, 78],
   "catalytic_mechanism": "serine_protease",
@@ -133,7 +133,7 @@ EOF
 }
 ```
 
-### 步骤 2: 生成酶
+### Step 2: Generate enzymes
 
 ```bash
 python RFdiffusion/scripts/inference.py \
@@ -144,7 +144,7 @@ python RFdiffusion/scripts/inference.py \
   --num_designs 20
 ```
 
-### 步骤 3: 评估酶设计
+### Step 3: Evaluate the enzyme designs
 
 ```bash
 cd ProtGauge
@@ -155,16 +155,16 @@ python examples/comprehensive_design_evaluator.py enzyme_design.pdb \
 
 ---
 
-## 工作流 4: 批量设计优化循环
+## Workflow 4: Batch design optimization loop
 
 ```python
 #!/usr/bin/env python
 """
 Iterative design optimization:
-1. 生成候选设计
-2. 评估所有指标
-3. 识别瓶颈
-4. 迭代改进
+1. Generate candidate designs
+2. Evaluate all metrics
+3. Identify bottlenecks
+4. Iterate and improve
 """
 
 import json
@@ -173,7 +173,7 @@ from pathlib import Path
 import pandas as pd
 
 def run_generation(iteration: int, n_designs: int = 10):
-    """运行 RFdiffusion"""
+    """Run RFdiffusion"""
     output_dir = f"outputs/iteration_{iteration}"
     subprocess.run([
         "python", "RFdiffusion/scripts/inference.py",
@@ -183,7 +183,7 @@ def run_generation(iteration: int, n_designs: int = 10):
     return output_dir
 
 def run_evaluation(pdb_dir: str) -> pd.DataFrame:
-    """用 ProtGauge 评估"""
+    """Evaluate with ProtGauge"""
     results = []
     for pdb_file in Path(pdb_dir).glob("*.pdb"):
         result = subprocess.run([
@@ -196,7 +196,7 @@ def run_evaluation(pdb_dir: str) -> pd.DataFrame:
     return pd.DataFrame(results)
 
 def identify_bottlenecks(df: pd.DataFrame):
-    """识别设计的主要缺陷"""
+    """Identify the main weaknesses of the designs"""
     metrics_summary = {}
     for col in df.columns:
         if col.startswith('metrics.'):
@@ -211,17 +211,17 @@ def identify_bottlenecks(df: pd.DataFrame):
             }
     return metrics_summary
 
-# 主循环
+# Main loop
 for iteration in range(5):
     print(f"\n=== Iteration {iteration + 1} ===")
     
-    # 生成
+    # Generate
     output_dir = run_generation(iteration, n_designs=10)
     
-    # 评估
+    # Evaluate
     df = run_evaluation(output_dir)
     
-    # 分析
+    # Analyze
     bottlenecks = identify_bottlenecks(df)
     
     print(f"Best designs:")
@@ -234,10 +234,10 @@ for iteration in range(5):
 
 ---
 
-## 高级: 同时优化多个目标
+## Advanced: optimizing several objectives at once
 
 ```bash
-# 使用 Pareto 前沿分析
+# Pareto front analysis
 python examples/pareto_analysis.py evaluation_results.csv \
   --objectives "confidence.ptm:max" \
               "developability.net_charge_ph:range(-1,1)" \
@@ -247,73 +247,73 @@ python examples/pareto_analysis.py evaluation_results.csv \
 
 ---
 
-## 输出示例
+## Example output
 
-### 单体蛋白评估
+### Monomer evaluation
 
 ```
-设计 ID:            design_001
-设计类型:           单体蛋白
-序列长度:           234 aa
+Design ID:          design_001
+Design type:        monomer
+Sequence length:    234 aa
 
-关键指标:
+Key metrics:
   • confidence.ptm                               0.89
   • developability.net_charge_ph                 0.34 e
   • developability.sasa_nonpolar_fraction        0.42 fraction
   • developability.disulfide_count               1.0000 count
   • developability.n_glycosylation_site_count    0.0000 count
 
-评估结果: ✅ PASS (所有关键指标正常)
+Result: ✅ PASS (all key metrics in range)
 ```
 
-### Binder 评估
+### Binder evaluation
 
 ```
-设计 ID:            binder_002
-目标:               1MBN (蛋白激酶)
-Binder 长度:        78 aa
+Design ID:          binder_002
+Target:             1MBN (protein kinase)
+Binder length:      78 aa
 
-界面指标:
+Interface metrics:
   • confidence.iptm                              0.75
   • confidence.pdockq                            0.68
   • interface.bsa                                1250 Ų
   • interface.n_contacts                         125
 
-评估结果: ✅ GOOD (中等亲和力，可进行优化)
+Result: ✅ GOOD (moderate affinity, open to optimization)
 ```
 
 ---
 
-## 常见命令
+## Common commands
 
 ```bash
-# 生成 10 个单体设计
+# Generate 10 monomer designs
 python RFdiffusion/scripts/inference.py \
   --num_designs 10 \
   --output_dir designs/
 
-# 生成长度为 50-150 aa 的 binder
+# Generate binders 50-150 aa long
 python RFdiffusion/scripts/inference.py \
   --mode protein_binder \
   --binder_len 50-150 \
   --target_pdb target.pdb
 
-# 生成 DNA 结合蛋白 (100-200 aa)
+# Generate a DNA-binding protein (100-200 aa)
 python RFdiffusion/scripts/inference.py \
   --mode nucleic_acid_binder \
   --binder_len 100-200 \
   --nucleic_acid DNA
 
-# 评估单个 PDB
+# Evaluate a single PDB
 python ProtGauge/examples/comprehensive_design_evaluator.py design.pdb --type monomer
 
-# 批量评估 CSV 输出
+# Batch evaluation with CSV output
 python ProtGauge/examples/developability_batch.py designs_dir/ --output results.csv
 ```
 
 ---
 
-## 文献与模型权重
+## References and model weights
 
 - **RFdiffusion**: https://github.com/RosettaCommons/RFdiffusion
 - **Model weights**: Automatically downloaded on first use (~1.5 GB)
@@ -321,11 +321,11 @@ python ProtGauge/examples/developability_batch.py designs_dir/ --output results.
 
 ---
 
-## 故障排除
+## Troubleshooting
 
 ### "CUDA out of memory"
 ```bash
-# 减少批次大小
+# Reduce the batch size
 python RFdiffusion/scripts/inference.py \
   --batch_size 1 \
   --num_designs 5
@@ -333,28 +333,27 @@ python RFdiffusion/scripts/inference.py \
 
 ### "No CUDA device found"
 ```bash
-# 使用 CPU (慢但可用)
+# Run on CPU (slow but works)
 python RFdiffusion/scripts/inference.py \
   --device cpu \
   --num_designs 1
 ```
 
-### ProtGauge 指标缺失
-某些指标需要额外输入（如配体、金属等），如果结构中不存在会被跳过 — 这是正常的。
+### Missing ProtGauge metrics
+Some metrics need extra input such as a ligand or a metal, and are skipped when the structure does not contain it. That is expected.
 
 ---
 
-## 推荐工作流总结
+## Recommended workflow summary
 
 ```
-RFdiffusion 生成设计
+RFdiffusion generates designs
        ↓
-ProtGauge 评估 (22个指标)
+ProtGauge evaluation (22 metrics)
        ↓
-Pareto 前沿筛选
+Pareto front filtering
        ↓
-Top 3 候选 (用于实验验证)
+Top 3 candidates (for experimental validation)
        ↓
-迭代改进 (基于反馈)
+Iterative improvement (based on feedback)
 ```
-

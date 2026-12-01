@@ -2,27 +2,27 @@
 
 ## Option 1: Linux / macOS
 
-在你的本地终端运行:
+Run this in your local terminal:
 
 ```bash
-# 1. 进入工作目录
-cd ~/projects  # 或任何你想的位置
+# 1. Go to your working directory
+cd ~/projects  # or wherever you prefer
 
-# 2. 克隆 ProtGauge (如果还没有)
+# 2. Clone ProtGauge (if you haven't already)
 git clone https://github.com/[your-org]/ProtGauge.git
 cd ProtGauge
 
-# 3. 运行自动安装脚本
+# 3. Run the automated setup script
 bash examples/setup_complete.sh
 ```
 
-**预计时间**: 15-30 分钟 (取决于网络和 GPU 下载速度)
+**Expected time**: 15-30 minutes (depending on your network and GPU download speed)
 
 ---
 
 ## Option 2: Windows
 
-在 PowerShell 或 Command Prompt 运行:
+Run this in PowerShell or Command Prompt:
 
 ```cmd
 cd %USERPROFILE%\projects
@@ -33,10 +33,10 @@ examples\setup_complete.bat
 
 ---
 
-## Manual Setup (如果自动脚本失败)
+## Manual Setup (if the automated script fails)
 
 ```bash
-# 1. 创建环境
+# 1. Create the environment
 conda create -n rfd_protgauge python=3.10 -y
 conda activate rfd_protgauge
 
@@ -59,94 +59,93 @@ cd ..
 
 ---
 
-## 验证安装
+## Verify the Installation
 
 ```bash
-# 激活环境
+# Activate the environment
 conda activate rfd_protgauge
 
-# 测试 ProtGauge
+# Test ProtGauge
 python ProtGauge/examples/example_developability.py ProtGauge/examples/test_structures/1qys.pdb
 
-# 测试 RFdiffusion
+# Test RFdiffusion
 python -c "from rf_diffusion.inference import Diffuser; print('OK')"
 ```
 
 ---
 
-## 运行完整管道
+## Run the Full Pipeline
 
 ```bash
-# 生成 + 评估所有5种设计类型 (25个设计)
+# Generate + evaluate all 5 design types (25 designs)
 python ProtGauge/examples/rfd_full_pipeline.py --designs_per_type 5 --output my_results/
 
-# 结果会保存在 my_results/ 目录:
+# Results are written to the my_results/ directory:
 # - protein_binder_results.csv
 # - enzyme_results.csv
 # - small_molecule_binder_results.csv
 # - metal_ion_binder_results.csv
 # - nucleic_acid_binder_results.csv
-# - all_designs_evaluation.csv (汇总)
+# - all_designs_evaluation.csv (combined)
 ```
 
 ---
 
-## 常见问题
+## Troubleshooting
 
 ### Q: "conda command not found"
 
-**A**: 安装 Anaconda 或 Miniconda:
+**A**: Install Anaconda or Miniconda:
 - Anaconda: https://www.anaconda.com/download
-- Miniconda (更小): https://docs.conda.io/projects/miniconda/en/latest/
+- Miniconda (smaller): https://docs.conda.io/projects/miniconda/en/latest/
 
-### Q: CUDA 错误
+### Q: CUDA errors
 
-**A**: 使用 CPU-only PyTorch:
+**A**: Use the CPU-only PyTorch build:
 ```bash
 pip install torch torchvision torchaudio
 ```
 
-或检查 NVIDIA CUDA 版本:
+Or check your NVIDIA CUDA version:
 ```bash
-nvidia-smi  # 查看你的 CUDA 版本
+nvidia-smi  # shows your CUDA version
 ```
 
-### Q: RFdiffusion 模型下载失败
+### Q: RFdiffusion model download fails
 
-**A**: 手动下载:
+**A**: Download them manually:
 ```bash
 cd RFdiffusion
-python scripts/download_models.py  # 重试或检查网络
+python scripts/download_models.py  # retry, or check your network
 ```
 
 ### Q: "No space left on device"
 
-**A**: RFdiffusion 模型需要 ~1.5 GB，确保有足够空间
+**A**: The RFdiffusion models need about 1.5 GB, so make sure you have enough free space.
 
 ---
 
-## 下一步
+## Next Steps
 
-1. **测试单个设计评估**:
+1. **Evaluate a single design**:
    ```bash
    python ProtGauge/examples/comprehensive_design_evaluator.py my_design.pdb --type monomer
    ```
 
-2. **生成特定类型设计**:
+2. **Generate designs of a specific type**:
    ```bash
    python RFdiffusion/scripts/inference.py --mode enzyme --num_designs 10 --output_dir enzyme_designs/
    ```
 
-3. **批量评估**:
+3. **Batch evaluation**:
    ```bash
    python ProtGauge/examples/developability_batch.py my_designs/ --output results.csv
    ```
 
 ---
 
-## 获取帮助
+## Getting Help
 
 - RFdiffusion: https://github.com/RosettaCommons/RFdiffusion/issues
-- ProtGauge: 本项目 issues
+- ProtGauge: the issue tracker of this project
 - PyTorch CUDA: https://pytorch.org/get-started/locally/
-

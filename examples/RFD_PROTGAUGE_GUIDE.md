@@ -1,15 +1,15 @@
-# RFdiffusion + ProtGauge 完整集成指南
+# RFdiffusion + ProtGauge Integration Guide
 
-## 快速开始（3分钟）
+## Quick Start (3 minutes)
 
-### 1. 创建 Conda 环境
+### 1. Create the Conda environment
 
 ```bash
 conda create -n rfd_protgauge python=3.10 pytorch::pytorch torchvision torchaudio pytorch-cuda=12.1 -c pytorch -c nvidia -y
 conda activate rfd_protgauge
 ```
 
-### 2. 安装 RFdiffusion
+### 2. Install RFdiffusion
 
 ```bash
 git clone https://github.com/RosettaCommons/RFdiffusion.git
@@ -19,7 +19,7 @@ python scripts/download_models.py  # ~1.5 GB, one-time
 cd ..
 ```
 
-### 3. 安装 ProtGauge
+### 3. Install ProtGauge
 
 ```bash
 cd ProtGauge
@@ -27,7 +27,7 @@ pip install -e ".[bio]"
 cd ..
 ```
 
-### 4. 验证安装
+### 4. Check the installation
 
 ```bash
 python -c "from rf_diffusion.inference import Diffuser; print('RFdiffusion OK')"
@@ -36,9 +36,9 @@ python -c "from protgauge.core.registry import get_registry; print('ProtGauge OK
 
 ---
 
-## 运行完整管道
+## Running the full pipeline
 
-### 一键生成 + 评估所有5种设计
+### Generate and evaluate all 5 design types in one command
 
 ```bash
 python ProtGauge/examples/rfd_full_pipeline.py \
@@ -46,16 +46,16 @@ python ProtGauge/examples/rfd_full_pipeline.py \
   --output pipeline_results/
 ```
 
-这会自动：
-1. ✓ 生成5个蛋白-蛋白 binder
-2. ✓ 生成5个蛋白-小分子 binder  
-3. ✓ 生成5个酶设计
-4. ✓ 生成5个金属离子结合蛋白
-5. ✓ 生成5个DNA/RNA结合蛋白
-6. ✓ 用22个ProtGauge指标评估所有25个设计
-7. ✓ 生成 CSV 结果表
+This automatically:
+1. ✓ Generates 5 protein-protein binders
+2. ✓ Generates 5 protein-small molecule binders  
+3. ✓ Generates 5 enzyme designs
+4. ✓ Generates 5 metal-ion binding proteins
+5. ✓ Generates 5 DNA/RNA binding proteins
+6. ✓ Evaluates all 25 designs with the 22 ProtGauge metrics
+7. ✓ Writes the results out as CSV
 
-### 输出
+### Output
 
 ```
 pipeline_results/
@@ -70,22 +70,22 @@ pipeline_results/
 ├── enzyme_results.csv
 ├── metal_ion_binder_results.csv
 ├── nucleic_acid_binder_results.csv
-├── all_designs_evaluation.csv   (总结)
+├── all_designs_evaluation.csv   (summary)
 └── metadata.json
 ```
 
 ---
 
-## 高级：自定义设计
+## Advanced: custom designs
 
-### 蛋白-蛋白 Binder（指定靶点）
+### Protein-protein binder (against a chosen target)
 
 ```bash
-# 1. 准备靶点
+# 1. Prepare the target
 wget https://files.rcsb.org/download/1MBN.pdb
 mv 1MBN.pdb structures/target.pdb
 
-# 2. 生成 binder (50-100 aa)
+# 2. Generate binders (50-100 aa)
 python RFdiffusion/scripts/inference.py \
   --mode protein_binder \
   --target_pdb structures/target.pdb \
@@ -93,7 +93,7 @@ python RFdiffusion/scripts/inference.py \
   --output_dir outputs/binders \
   --num_designs 10
 
-# 3. 评估
+# 3. Evaluate
 for pdb in outputs/binders/*.pdb; do
   python ProtGauge/examples/comprehensive_design_evaluator.py "$pdb" \
     --type protein \
@@ -101,7 +101,7 @@ for pdb in outputs/binders/*.pdb; do
     --json >> binder_eval.jsonl
 done
 
-# 4. 分析
+# 4. Analyze
 python << 'EOF'
 import json
 import pandas as pd
@@ -111,10 +111,10 @@ print(df[['design_id', 'ipTM', 'pDockQ', 'BSA']].sort_values('pDockQ', ascending
 EOF
 ```
 
-### 酶设计（活性位点约束）
+### Enzyme design (active-site constraints)
 
 ```bash
-# 1. 创建约束文件
+# 1. Write the constraints file
 mkdir -p constraints
 cat > constraints/enzyme.json << 'EOF'
 {
@@ -124,7 +124,7 @@ cat > constraints/enzyme.json << 'EOF'
 }
 EOF
 
-# 2. 生成酶 (200-300 aa)
+# 2. Generate enzymes (200-300 aa)
 python RFdiffusion/scripts/inference.py \
   --mode enzyme \
   --constraints_file constraints/enzyme.json \
@@ -132,11 +132,11 @@ python RFdiffusion/scripts/inference.py \
   --output_dir outputs/enzymes \
   --num_designs 10
 
-# 3. 评估
+# 3. Evaluate
 python ProtGauge/examples/comprehensive_design_evaluator.py outputs/enzymes/*.pdb --type enzyme
 ```
 
-### 金属离子结合蛋白
+### Metal-ion binding protein
 
 ```bash
 python RFdiffusion/scripts/inference.py \
@@ -147,7 +147,7 @@ python RFdiffusion/scripts/inference.py \
   --num_designs 10
 ```
 
-### DNA/RNA 结合蛋白
+### DNA/RNA binding protein
 
 ```bash
 python RFdiffusion/scripts/inference.py \
@@ -160,34 +160,34 @@ python RFdiffusion/scripts/inference.py \
 
 ---
 
-## ProtGauge 评估详解
+## What ProtGauge evaluates
 
-每个设计评估以下指标：
+Every design is scored on the following metrics:
 
-### 物理化学 (D03)
-- `net_charge_ph` — 蛋白电荷 @ pH 7.0
-- `hydrophobic_fraction` — 疏水性残基比
-- `sequence_entropy` — 序列信息熵
-- `instability_index` — 蛋白稳定性
+### Physicochemical (D03)
+- `net_charge_ph` — net protein charge @ pH 7.0
+- `hydrophobic_fraction` — fraction of hydrophobic residues
+- `sequence_entropy` — Shannon entropy of the sequence
+- `instability_index` — protein stability
 
-### 表面性质 (D04)
-- `sasa_total` — 总表面积
-- `sasa_nonpolar_fraction` — 疏水表面比
-- `surface_hydrophobic_patch_count` — 疏水补丁数
-- `largest_hydrophobic_patch_area` — 最大补丁面积
+### Surface properties (D04)
+- `sasa_total` — total solvent-accessible surface area
+- `sasa_nonpolar_fraction` — fraction of hydrophobic surface
+- `surface_hydrophobic_patch_count` — number of hydrophobic patches
+- `largest_hydrophobic_patch_area` — area of the largest patch
 
-### 可开发性缺陷 (D06)
-- `disulfide_count` — 二硫键数
-- `n_glycosylation_site_count` — 糖基化位点
-- `oxidation_prone_residue_count` — 易氧化残基
-- `deamidation_motif_count` — 脱酰胺位点
-- `cysteine_count` — 半胱氨酸总数
+### Developability liabilities (D06)
+- `disulfide_count` — number of disulfide bonds
+- `n_glycosylation_site_count` — glycosylation sites
+- `oxidation_prone_residue_count` — oxidation-prone residues
+- `deamidation_motif_count` — deamidation sites
+- `cysteine_count` — total cysteines
 
 ---
 
-## 结果分析
+## Analyzing the results
 
-### CSV 格式
+### CSV format
 
 ```csv
 design,design_type,sequence_length,developability.net_charge_ph,developability.sasa_total,...
@@ -195,24 +195,24 @@ binder_001,protein_binder,78,0.34,1250.5,...
 enzyme_001,enzyme,245,-0.12,2340.2,...
 ```
 
-### Python 分析
+### Analysis in Python
 
 ```python
 import pandas as pd
 
-# 加载结果
+# Load the results
 df = pd.read_csv('pipeline_results/all_designs_evaluation.csv')
 
-# 按设计类型分组统计
+# Summary statistics per design type
 print(df.groupby('design_type')[['developability.net_charge_ph', 
                                   'developability.sasa_total',
                                   'sequence.instability_index']].mean())
 
-# 找出最优设计
+# Pick out the best design
 best_binder = df[df['design_type'] == 'protein_binder'].nlargest(1, 'developability.sasa_nonpolar_fraction')
 print(best_binder[['design', 'sequence_length', 'developability.net_charge_ph']])
 
-# 多目标优化 (Pareto 前沿)
+# Multi-objective optimization (Pareto front)
 from scipy.spatial import ConvexHull
 import numpy as np
 
@@ -226,57 +226,57 @@ print(f"Pareto optimal designs: {len(pareto_designs)}")
 
 ---
 
-## 常见问题
+## FAQ
 
-### Q: 生成需要多长时间？
+### Q: How long does generation take?
 
-**A**: 每个设计 5-30 分钟（取决于长度和 GPU）。5种类型 x 5个设计 = ~2-3 小时总共。
+**A**: 5-30 minutes per design, depending on length and GPU. 5 types x 5 designs comes to roughly 2-3 hours in total.
 
-### Q: 我能否只生成某些类型？
+### Q: Can I generate only some of the types?
 
-**A**: 可以，使用 `--types` 参数：
+**A**: Yes, pass the `--types` argument:
 ```bash
 python rfd_full_pipeline.py --types protein_binder enzyme --designs_per_type 10
 ```
 
-### Q: 评估需要什么？
+### Q: What does evaluation need?
 
-**A**: 仅需要 PDB 文件，ProtGauge 自动：
-- 读取结构和序列
-- 计算所有22个指标
-- 返回 CSV 结果
+**A**: Only the PDB files. ProtGauge then:
+- Reads the structure and sequence
+- Computes all 22 metrics
+- Returns the results as CSV
 
-### Q: 我能添加自定义指标吗？
+### Q: Can I add my own metrics?
 
-**A**: 可以。ProtGauge 支持自定义指标注册。详见 ProtGauge 主文档。
+**A**: Yes. ProtGauge supports registering custom metrics; see the main ProtGauge documentation.
 
 ---
 
-## 推荐工作流
+## Suggested workflow
 
 ```
-Day 1: 安装 + 验证
+Day 1: Install and verify
   → setup_rfd_pipeline.sh
 
-Day 2-3: 生成设计
+Day 2-3: Generate designs
   → python rfd_full_pipeline.py --designs_per_type 20
 
-Day 4: 分析结果
-  → Pareto 前沿筛选
-  → 筛选 Top 5 候选
+Day 4: Analyze the results
+  → Pareto front filtering
+  → Shortlist the top 5 candidates
 
-Day 5: 细化
-  → 对最优候选迭代设计
-  → 再次评估
+Day 5: Refine
+  → Iterate on the best candidates
+  → Re-evaluate
 
-Day 6+: 实验验证
-  → 合成 Top 3 候选
-  → 生物化学表征
+Day 6+: Experimental validation
+  → Synthesize the top 3 candidates
+  → Biochemical characterization
 ```
 
 ---
 
-## 文献与引用
+## References and citations
 
 **RFdiffusion**:
 > Watson et al. "Broadly applicable and accurate protein design by integrating structure prediction networks and diffusion generative models." 
@@ -285,14 +285,13 @@ Day 6+: 实验验证
 **ProtGauge**:
 > (Citation pending)
 
-**ProtT5** (用于特征编码):
+**ProtT5** (used for feature encoding):
 > Elnaggar et al. "ProtTrans: toward cracking the language of Life's processes with pre-trained transformers."
 > *IEEE/ACM Transactions on Computational Biology and Bioinformatics* 2021
 
 ---
 
-## 获得帮助
+## Getting help
 
 RFdiffusion Issues: https://github.com/RosettaCommons/RFdiffusion/issues
 ProtGauge Issues: https://github.com/[your-org]/ProtGauge/issues
-
