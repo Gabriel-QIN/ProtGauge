@@ -49,6 +49,7 @@ class Evaluator:
 
         - ``None`` or ``"all"``  → every registered metric.
         - ``"category.*"``      → all metrics in a category.
+        - a preset name (e.g. ``"protein_binder"``) → that preset's metrics.
         - comma/whitespace-separated string or list of names/patterns.
         """
         if selection is None or (isinstance(selection, str) and selection.strip() == "all"):
@@ -66,11 +67,48 @@ class Evaluator:
             elif token in self.registry:
                 names.append(token)
             else:
-                log.warning("Unknown metric selection token: %r", token)
+                preset_metrics = self._resolve_preset(token)
+                if preset_metrics is not None:
+                    names.extend(preset_metrics)
+                else:
+                    log.warning(
+                        "Unknown metric selection token: %r (not a metric name, "
+                        "not a 'category.*' pattern, not a preset name)",
+                        token,
+                    )
         # de-dup, keep order
         seen: set[str] = set()
         out = [n for n in names if not (n in seen or seen.add(n))]
         return out
+
+    # ------------------------------------------------------------------
+    def _resolve_preset(self, token: str) -> list[str] | None:
+        """
+        Expand *token* if it names a preset, otherwise return ``None``.
+
+        Preset metric names that are not registered (optional backends,
+        metrics that are still planned) are dropped with a warning rather
+        than aborting the whole selection.
+        """
+        from protgauge.presets import load_preset  # local: avoids import cycle
+
+        try:
+            preset = load_preset(token)
+        except KeyError:
+            return None
+
+        known, unknown = [], []
+        for name in preset.metrics:
+            (known if name in self.registry else unknown).append(name)
+        if unknown:
+            log.warning(
+                "Preset %r references %d unregistered metric(s), skipping them: %s",
+                token,
+                len(unknown),
+                ", ".join(unknown),
+            )
+        log.debug("Expanded preset %r into %d metrics", token, len(known))
+        return known
 
     # ------------------------------------------------------------------
     def evaluate(

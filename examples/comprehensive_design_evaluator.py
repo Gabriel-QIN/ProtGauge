@@ -18,7 +18,9 @@ from dataclasses import dataclass
 from enum import Enum
 import csv
 
+from protgauge import load_metrics
 from protgauge.core.context import EvaluationContext
+from protgauge.core.evaluator import Evaluator
 from protgauge.core.registry import get_registry
 from protgauge.io.pdb import read_pdb
 
@@ -47,8 +49,14 @@ class ProteinDesignEvaluator:
     """Unified protein design evaluation framework."""
     
     def __init__(self):
+        # Metric modules register themselves on import, so discovery must run
+        # before the registry is queried; without it every category is empty
+        # and the report comes out blank.
+        load_metrics()
         self.registry = get_registry()
+        self.evaluator = Evaluator(self.registry)
         self.evaluations: Dict[str, DesignEvaluation] = {}
+        self.skipped: List[tuple] = []
     
     def evaluate_design(
         self,
@@ -111,126 +119,63 @@ class ProteinDesignEvaluator:
         self.evaluations[sample_id] = eval_result
         return eval_result
     
+    # Which metric categories to run for each design type. Interface metrics
+    # only make sense for complexes, so the monomer case omits them.
+    _CATEGORIES: Dict[BinderType, tuple] = {
+        BinderType.MONOMER: ("sequence", "developability", "confidence", "structure"),
+        BinderType.PROTEIN: ("sequence", "developability", "confidence", "interface",
+                             "designability", "structure"),
+        BinderType.NUCLEIC_ACID: ("sequence", "developability", "confidence",
+                                  "interface", "nucleic_acid"),
+        BinderType.SMALL_MOLECULE: ("sequence", "developability", "confidence",
+                                    "interface", "ligand"),
+        BinderType.METAL_ION: ("sequence", "developability", "confidence",
+                               "interface", "metal"),
+        BinderType.ENZYME: ("sequence", "developability", "confidence", "interface",
+                            "catalysis", "motif", "structure"),
+    }
+
     def _evaluate_all_metrics(
-        self, 
-        ctx: EvaluationContext, 
+        self,
+        ctx: EvaluationContext,
         binder_type: BinderType,
-        target_pdb: Optional[str] = None
+        target_pdb: Optional[str] = None,
     ) -> Dict[str, Dict]:
-        """Evaluate relevant metrics based on binder type."""
-        metrics = {}
-        
-        # Always evaluate sequence metrics
-        for spec in self.registry.list(category="sequence"):
-            try:
-                fn = self.registry.get_fn(spec.name)
-                value = fn(ctx)
-                metrics[spec.name] = {
-                    "value": value,
-                    "unit": spec.unit,
-                    "category": "Sequence"
+        """Evaluate every metric in the categories relevant to *binder_type*.
+
+        Delegates to :class:`Evaluator`, which checks ``spec.requires`` up
+        front and turns failures into ``MetricResult`` objects instead of
+        exceptions. Metrics whose inputs are absent come back as
+        ``missing_input`` and are recorded as skipped, so a run with no
+        confidence file still reports which metrics it could not compute
+        rather than silently emitting nothing.
+        """
+        categories = self._CATEGORIES.get(binder_type, ("sequence", "developability"))
+        selection = [f"{cat}.*" for cat in categories]
+
+        results = self.evaluator.evaluate(ctx, metrics=selection)
+
+        metrics: Dict[str, Dict] = {}
+        for r in results:
+            if r.status == "ok":
+                key = r.metric_name if r.entity_id is None else f"{r.metric_name}[{r.entity_id}]"
+                metrics[key] = {
+                    "value": r.value,
+                    "unit": r.unit,
+                    "category": r.metric_name.split(".")[0].replace("_", " ").title(),
                 }
-            except:
-                pass
-        
-        # Always evaluate developability metrics
-        for spec in self.registry.list(category="developability"):
-            try:
-                fn = self.registry.get_fn(spec.name)
-                value = fn(ctx)
-                metrics[spec.name] = {
-                    "value": value,
-                    "unit": spec.unit,
-                    "category": "Developability"
-                }
-            except:
-                pass
-        
-        # Protein-specific evaluations
-        if binder_type in [BinderType.PROTEIN, BinderType.MONOMER]:
-            # Confidence metrics (from AF2/AF3 predictions)
-            for spec in self.registry.list(category="confidence")[:8]:
-                try:
-                    fn = self.registry.get_fn(spec.name)
-                    value = fn(ctx)
-                    metrics[spec.name] = {
-                        "value": value,
-                        "unit": spec.unit,
-                        "category": "Confidence"
-                    }
-                except:
-                    pass
-        
-        # Interface metrics for all binders
-        if binder_type != BinderType.MONOMER:
-            try:
-                for spec in self.registry.list(category="interface"):
-                    try:
-                        fn = self.registry.get_fn(spec.name)
-                        value = fn(ctx)
-                        metrics[spec.name] = {
-                            "value": value,
-                            "unit": spec.unit,
-                            "category": "Interface"
-                        }
-                    except:
-                        pass
-            except:
-                pass
-        
-        # Ligand metrics for small molecules
-        if binder_type == BinderType.SMALL_MOLECULE:
-            try:
-                for spec in self.registry.list(category="ligand"):
-                    try:
-                        fn = self.registry.get_fn(spec.name)
-                        value = fn(ctx)
-                        metrics[spec.name] = {
-                            "value": value,
-                            "unit": spec.unit,
-                            "category": "Ligand"
-                        }
-                    except:
-                        pass
-            except:
-                pass
-        
-        # Metal coordination metrics for metal ion binders
-        if binder_type == BinderType.METAL_ION:
-            try:
-                for spec in self.registry.list(category="metal"):
-                    try:
-                        fn = self.registry.get_fn(spec.name)
-                        value = fn(ctx)
-                        metrics[spec.name] = {
-                            "value": value,
-                            "unit": spec.unit,
-                            "category": "Metal"
-                        }
-                    except:
-                        pass
-            except:
-                pass
-        
-        # Nucleic acid metrics
-        if binder_type == BinderType.NUCLEIC_ACID:
-            try:
-                for spec in self.registry.list(category="nucleic_acid"):
-                    try:
-                        fn = self.registry.get_fn(spec.name)
-                        value = fn(ctx)
-                        metrics[spec.name] = {
-                            "value": value,
-                            "unit": spec.unit,
-                            "category": "Nucleic Acid"
-                        }
-                    except:
-                        pass
-            except:
-                pass
-        
+            else:
+                self.skipped.append((r.metric_name, r.status, r.error_message))
+
+        if not metrics:
+            print(
+                f"Warning: no metric produced a value for {ctx.sample_id}. "
+                f"{len(self.skipped)} metric(s) were skipped; "
+                "run with --show-skipped to see why.",
+                file=sys.stderr,
+            )
         return metrics
-    
+
     def print_report(self, sample_id: str):
         """Print formatted evaluation report."""
         if sample_id not in self.evaluations:
@@ -272,6 +217,17 @@ class ProteinDesignEvaluator:
         
         print(f"\n{'='*80}\n")
     
+    def print_skipped(self):
+        """Print metrics that could not be computed, with the reason."""
+        if not self.skipped:
+            print("No metrics were skipped.")
+            return
+        print(f"\nSKIPPED METRICS ({len(self.skipped)})")
+        print("-" * 80)
+        for name, status, reason in self.skipped:
+            print(f"  {name:<48} [{status}] {reason}")
+        print()
+
     def export_csv(self, output_file: str):
         """Export all evaluations to CSV."""
         if not self.evaluations:
@@ -329,6 +285,11 @@ def main():
     parser.add_argument("--target", help="Target structure (optional)")
     parser.add_argument("--output-csv", help="Export results to CSV")
     parser.add_argument("--sample-id", help="Sample identifier")
+    parser.add_argument(
+        "--show-skipped",
+        action="store_true",
+        help="List metrics that could not be computed, with the reason",
+    )
     
     args = parser.parse_args()
     
@@ -346,6 +307,9 @@ def main():
     
     # Print report
     evaluator.print_report(eval_result.sample_id)
+
+    if args.show_skipped:
+        evaluator.print_skipped()
     
     # Export if requested
     if args.output_csv:

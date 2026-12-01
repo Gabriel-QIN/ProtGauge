@@ -125,31 +125,8 @@ def motif_lddt(ctx: EvaluationContext) -> float:
     return float(np.mean(scores))
 
 
-@register_metric(
-    MetricSpec(
-        name="motif.chi_deviation",
-        category="motif",
-        description="Mean chi angle deviation for motif sidechains",
-        version="1.0.0",
-        unit="degrees",
-        direction="lower_better",
-        requires=("structure", "reference", "motif"),
-        scope="motif",
-        source="Scaffold-Lab / Sidechain geometry",
-        tags=("motif", "sidechain", "geometry"),
-    )
-)
-def chi_deviation(ctx: EvaluationContext) -> float:
-    """
-    Mean χ angle deviation for motif residues.
-    
-    Low deviation (<30°) indicates well-preserved sidechain orientations,
-    critical for maintaining catalytic/binding function.
-    """
-    motif_residues = ctx.metadata.get("motif_residues")
-    if not motif_residues:
-        raise ValueError("motif.chi_deviation requires metadata['motif_residues']")
-    
-    # Placeholder: full chi angle calculation requires detailed atom parsing
-    # Will implement after analyzing Scaffold-Lab implementation
-    return float(0.0)  # TODO: implement chi angle calculation
+# NOTE: ``motif.chi_deviation`` is implemented in
+# ``protgauge.metrics.motif.chi_deviation``. It used to be declared here as
+# well (as a stub returning 0.0), and the duplicate registration made this
+# whole module fail to import, which silently dropped motif.motif_rmsd and
+# motif.motif_lddt from the registry. Do not re-add it here.

@@ -219,16 +219,16 @@ class TestBatchPerformance:
         coords = np.random.randn(n_pairs, 2, 3).astype(float)
         
         # Batch method
-        start = time.time()
+        start = time.perf_counter()
         batch_result = FunctionalGeometry.batch_distance(coords)
-        batch_time = time.time() - start
+        batch_time = time.perf_counter() - start
         
         # Scalar method (for first N pairs to avoid timeout)
         n_scalar = min(1000, n_pairs)
-        start = time.time()
+        start = time.perf_counter()
         for i in range(n_scalar):
             FunctionalGeometry.distance([coords[i, 0], coords[i, 1]])
-        scalar_time = (time.time() - start) * (n_pairs / n_scalar)
+        scalar_time = (time.perf_counter() - start) * (n_pairs / n_scalar)
         
         # Batch should be significantly faster
         speedup = scalar_time / batch_time
@@ -240,16 +240,16 @@ class TestBatchPerformance:
         coords = np.random.randn(n_angles, 3, 3).astype(float)
         
         # Batch method
-        start = time.time()
+        start = time.perf_counter()
         batch_result = FunctionalGeometry.batch_angle(coords)
-        batch_time = time.time() - start
+        batch_time = time.perf_counter() - start
         
         # Scalar method (sample)
         n_scalar = min(500, n_angles)
-        start = time.time()
+        start = time.perf_counter()
         for i in range(n_scalar):
             FunctionalGeometry.angle(coords[i, 0], coords[i, 1], coords[i, 2])
-        scalar_time = (time.time() - start) * (n_angles / n_scalar)
+        scalar_time = (time.perf_counter() - start) * (n_angles / n_scalar)
         
         # Batch should be significantly faster (or at least not slower)
         if batch_time > 1e-6:  # Avoid division by zero
@@ -262,16 +262,16 @@ class TestBatchPerformance:
         coords = np.random.randn(n_dihedrals, 4, 3).astype(float)
         
         # Batch method
-        start = time.time()
+        start = time.perf_counter()
         batch_result = FunctionalGeometry.batch_dihedral(coords)
-        batch_time = time.time() - start
+        batch_time = time.perf_counter() - start
         
         # Scalar method (sample)
         n_scalar = min(300, n_dihedrals)
-        start = time.time()
+        start = time.perf_counter()
         for i in range(n_scalar):
             FunctionalGeometry.dihedral(coords[i, 0], coords[i, 1], coords[i, 2], coords[i, 3])
-        scalar_time = (time.time() - start) * (n_dihedrals / n_scalar)
+        scalar_time = (time.perf_counter() - start) * (n_dihedrals / n_scalar)
         
         # Batch should be significantly faster
         speedup = scalar_time / batch_time
