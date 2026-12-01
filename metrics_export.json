@@ -1,0 +1,4 @@
+Usage: protgauge metrics list [OPTIONS]
+Try 'protgauge metrics list --help' for help.
+
+Error: No such option: --format

@@ -1,0 +1,16 @@
+# Model manifest for optional ProtGauge developability predictors.
+#
+# This file documents, honestly, every external model weight/checkpoint
+# that an optional predictor module would need. Status values:
+#   - implemented:        code ported, weights resolvable, tested
+#   - blocked:             code audited/ported but weights are not
+#                          redistributable or no working runtime exists
+#   - not_started:        no license/code audit performed yet
+#
+# No model is downloaded automatically. ProtGauge never fetches a weight
+# file on import or during metric evaluation; the user must place files
+# at the documented path (or set $PROTGAUGE_MODEL_DIR) before a predictor
+# that needs them will report anything other than a dependency/missing
+# status.
+
+models: []
