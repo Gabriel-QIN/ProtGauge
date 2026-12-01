@@ -12,7 +12,12 @@ def simple_ctx():
     from Bio.PDB import PDBParser
     from pathlib import Path
     
-    test_pdb = Path("j:/2026/ProtGauge/examples/test_structures/test_simple.pdb")
+    # 2KL8: de novo designed protein, NMR structure. Taken from the
+    # RFdiffusion example inputs; see examples/README.md for provenance.
+    test_pdb = (
+        Path(__file__).resolve().parents[3]
+        / "examples" / "test_structures" / "2KL8.pdb"
+    )
     if test_pdb.exists():
         parser = PDBParser(QUIET=True)
         structure = parser.get_structure("test", str(test_pdb))

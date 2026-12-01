@@ -66,7 +66,7 @@ cd ..
 conda activate rfd_protgauge
 
 # 测试 ProtGauge
-python ProtGauge/examples/example_developability.py ProtGauge/examples/test_structures/test_mixed.pdb
+python ProtGauge/examples/example_developability.py ProtGauge/examples/test_structures/1qys.pdb
 
 # 测试 RFdiffusion
 python -c "from rf_diffusion.inference import Diffuser; print('OK')"

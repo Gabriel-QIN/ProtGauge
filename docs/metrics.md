@@ -89,9 +89,10 @@ Complete list of 144 metrics in ProtGauge v1.1.0, organized by category.
 | `structure.fnat` | Fraction of native contacts | [0,1] | ↑ higher | CAPRI metrics |
 | `structure.sasa_total` | Total solvent-accessible surface area | Ų | ↑ higher | Biotite/FreeSASA |
 | `structure.radius_of_gyration` | Radius of gyration | Å | none | Molecular geometry |
-| `structure.secondary_structure` | DSSP secondary structure string | - | none | DSSP |
-| `structure.helix_fraction` | Fraction residues in α-helix | [0,1] | none | DSSP |
-| `structure.sheet_fraction` | Fraction residues in β-sheet | [0,1] | none | DSSP |
+| `structure.secondary_structure` | Per-residue secondary structure code (0=loop, 1=helix, 2=sheet), one row per residue | code | none | phi/psi Ramachandran assignment (Biopython) |
+| `structure.helix_fraction` | Fraction residues in α-helix | [0,1] | none | phi/psi Ramachandran assignment (Biopython) |
+| `structure.sheet_fraction` | Fraction residues in β-sheet | [0,1] | none | phi/psi Ramachandran assignment (Biopython) |
+| `structure.loop_fraction` | Fraction residues in loop / coil | [0,1] | none | phi/psi Ramachandran assignment (Biopython) |
 | `structure.clashscore` | Steric clash score per 1000 atoms | | ↓ lower | MolProbity |
 | `structure.ramachandran_outlier_fraction` | Dihedral angle outlier fraction | [0,1] | ↓ lower | MolProbity |
 | `structure.sasa_per_residue` | Per-residue SASA values | Ų | none | Biotite/FreeSASA |

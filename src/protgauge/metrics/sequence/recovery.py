@@ -14,21 +14,76 @@ from protgauge.core.context import EvaluationContext
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
 
+# Full BLOSUM62 substitution matrix for the 20 standard amino acids,
+# in the canonical NCBI row/column order.
+_AA_ORDER = "ARNDCQEGHILKMFPSTWYV"
 
-# BLOSUM62 matrix (simplified, most common substitutions)
-_BLOSUM62 = {
-    'A': {'A': 4, 'R': -1, 'N': -2, 'D': -2, 'C': 0, 'Q': -1, 'E': -1, 'G': 0, 'H': -2, 'I': -1, 'L': -1, 'K': -1, 'M': -1, 'F': -2, 'P': -1, 'S': 1, 'T': 0, 'W': -3, 'Y': -2, 'V': 0},
-    'R': {'A': -1, 'R': 5, 'N': 0, 'D': -2, 'C': -3, 'Q': 1, 'E': 0, 'G': -2, 'H': 0, 'I': -3, 'L': -2, 'K': 2, 'M': -1, 'F': -3, 'P': -2, 'S': -1, 'T': -1, 'W': -3, 'Y': -2, 'V': -3},
-    'N': {'A': -2, 'R': 0, 'N': 6, 'D': 1, 'C': -3, 'Q': 0, 'E': 0, 'G': 0, 'H': 1, 'I': -3, 'L': -3, 'K': 0, 'M': -2, 'F': -3, 'P': -2, 'S': 1, 'T': 0, 'W': -4, 'Y': -2, 'V': -3},
-    'D': {'A': -2, 'R': -2, 'N': 1, 'D': 6, 'C': -3, 'Q': 0, 'E': 2, 'G': -1, 'H': -1, 'I': -3, 'L': -4, 'K': -1, 'M': -3, 'F': -3, 'P': -1, 'S': 0, 'T': -1, 'W': -4, 'Y': -3, 'V': -3},
-    'C': {'A': 0, 'R': -3, 'N': -3, 'D': -3, 'C': 9, 'Q': -3, 'E': -4, 'G': -3, 'H': -3, 'I': -1, 'L': -1, 'K': -3, 'M': -1, 'F': -2, 'P': -3, 'S': -1, 'T': -1, 'W': -2, 'Y': -2, 'V': -1},
+_BLOSUM62_ROWS = (
+    ( 4, -1, -2, -2,  0, -1, -1,  0, -2, -1, -1, -1, -1, -2, -1,  1,  0, -3, -2,  0),  # A
+    (-1,  5,  0, -2, -3,  1,  0, -2,  0, -3, -2,  2, -1, -3, -2, -1, -1, -3, -2, -3),  # R
+    (-2,  0,  6,  1, -3,  0,  0,  0,  1, -3, -3,  0, -2, -3, -2,  1,  0, -4, -2, -3),  # N
+    (-2, -2,  1,  6, -3,  0,  2, -1, -1, -3, -4, -1, -3, -3, -1,  0, -1, -4, -3, -3),  # D
+    ( 0, -3, -3, -3,  9, -3, -4, -3, -3, -1, -1, -3, -1, -2, -3, -1, -1, -2, -2, -1),  # C
+    (-1,  1,  0,  0, -3,  5,  2, -2,  0, -3, -2,  1,  0, -3, -1,  0, -1, -2, -1, -2),  # Q
+    (-1,  0,  0,  2, -4,  2,  5, -2,  0, -3, -3,  1, -2, -3, -1,  0, -1, -3, -2, -2),  # E
+    ( 0, -2,  0, -1, -3, -2, -2,  6, -2, -4, -4, -2, -3, -3, -2,  0, -2, -2, -3, -3),  # G
+    (-2,  0,  1, -1, -3,  0,  0, -2,  8, -3, -3, -1, -2, -1, -2, -1, -2, -2,  2, -3),  # H
+    (-1, -3, -3, -3, -1, -3, -3, -4, -3,  4,  2, -3,  1,  0, -3, -2, -1, -3, -1,  3),  # I
+    (-1, -2, -3, -4, -1, -2, -3, -4, -3,  2,  4, -2,  2,  0, -3, -2, -1, -2, -1,  1),  # L
+    (-1,  2,  0, -1, -3,  1,  1, -2, -1, -3, -2,  5, -1, -3, -1,  0, -1, -3, -2, -2),  # K
+    (-1, -1, -2, -3, -1,  0, -2, -3, -2,  1,  2, -1,  5,  0, -2, -1, -1, -1, -1,  1),  # M
+    (-2, -3, -3, -3, -2, -3, -3, -3, -1,  0,  0, -3,  0,  6, -4, -2, -2,  1,  3, -1),  # F
+    (-1, -2, -2, -1, -3, -1, -1, -2, -2, -3, -3, -1, -2, -4,  7, -1, -1, -4, -3, -2),  # P
+    ( 1, -1,  1,  0, -1,  0,  0,  0, -1, -2, -2,  0, -1, -2, -1,  4,  1, -3, -2, -2),  # S
+    ( 0, -1,  0, -1, -1, -1, -1, -2, -2, -1, -1, -1, -1, -2, -1,  1,  5, -2, -2,  0),  # T
+    (-3, -3, -4, -4, -2, -2, -3, -2, -2, -3, -2, -3, -1,  1, -4, -3, -2, 11,  2, -3),  # W
+    (-2, -2, -2, -3, -2, -1, -2, -3,  2, -1, -1, -2, -1,  3, -3, -2, -2,  2,  7, -1),  # Y
+    ( 0, -3, -3, -3, -1, -2, -2, -3, -3,  3,  1, -2,  1, -1, -2, -2,  0, -3, -1,  4),  # V
+)
+
+_BLOSUM62: dict[str, dict[str, int]] = {
+    aa: {other: _BLOSUM62_ROWS[i][j] for j, other in enumerate(_AA_ORDER)}
+    for i, aa in enumerate(_AA_ORDER)
 }
 
+# Score used when either residue is outside the 20 standard amino acids
+# (gaps, X, B, Z, non-canonical codes).
+_UNKNOWN_SCORE = -4
+
+
 def _blosum_score(aa1: str, aa2: str) -> int:
-    """Get BLOSUM62 score for two amino acids."""
-    if aa1 not in _BLOSUM62 or aa2 not in _BLOSUM62.get(aa1, {}):
-        return -4  # Unknown/gap penalty
-    return _BLOSUM62[aa1][aa2]
+    """BLOSUM62 score for two amino acids; -4 for non-standard residues."""
+    row = _BLOSUM62.get(aa1.upper())
+    if row is None:
+        return _UNKNOWN_SCORE
+    return row.get(aa2.upper(), _UNKNOWN_SCORE)
+
+
+def _aligned_pair(ctx: EvaluationContext, metric_name: str) -> tuple[str, str]:
+    """
+    Fetch the designed and reference sequences for ``metric_name``.
+
+    Error messages name the calling metric so a failure in the result table
+    points at the metric the user actually requested.
+    """
+    designed = ctx.sequence
+    reference = ctx.metadata.get("reference_sequence")
+
+    if reference is None:
+        raise ValueError(f"{metric_name} requires metadata['reference_sequence']")
+
+    if len(designed) != len(reference):
+        raise ValueError(
+            f"{metric_name}: length mismatch: designed={len(designed)}, "
+            f"reference={len(reference)}"
+        )
+    return designed, reference
+
+
+def _percent_identity(ctx: EvaluationContext, metric_name: str) -> float:
+    designed, reference = _aligned_pair(ctx, metric_name)
+    matches = sum(1 for d, r in zip(designed, reference) if d == r)
+    return float(100.0 * matches / len(designed))
 
 
 @register_metric(
@@ -48,21 +103,11 @@ def _blosum_score(aa1: str, aa2: str) -> int:
 def recovery(ctx: EvaluationContext) -> float:
     """
     Sequence recovery percentage.
-    
+
     Requires ctx.metadata['reference_sequence'] to compare against.
     Returns percentage of positions with identical residues.
     """
-    designed = ctx.sequence
-    reference = ctx.metadata.get("reference_sequence")
-    
-    if reference is None:
-        raise ValueError("sequence.recovery requires metadata['reference_sequence']")
-    
-    if len(designed) != len(reference):
-        raise ValueError(f"Length mismatch: designed={len(designed)}, reference={len(reference)}")
-    
-    matches = sum(1 for d, r in zip(designed, reference) if d == r)
-    return float(100.0 * matches / len(designed))
+    return _percent_identity(ctx, "sequence.recovery")
 
 
 @register_metric(
@@ -81,11 +126,11 @@ def recovery(ctx: EvaluationContext) -> float:
 )
 def identity(ctx: EvaluationContext) -> float:
     """
-    Sequence identity: same as recovery, but more general naming.
-    
+    Sequence identity: same calculation as recovery, more general naming.
+
     Requires ctx.metadata['reference_sequence'].
     """
-    return recovery(ctx)
+    return _percent_identity(ctx, "sequence.identity")
 
 
 @register_metric(
@@ -93,7 +138,7 @@ def identity(ctx: EvaluationContext) -> float:
         name="sequence.blosum_similarity",
         category="sequence",
         description="BLOSUM62-weighted sequence similarity score",
-        version="1.0.0",
+        version="1.1.0",
         unit="score",
         direction="higher_better",
         requires=("sequence",),
@@ -105,18 +150,9 @@ def identity(ctx: EvaluationContext) -> float:
 def blosum_similarity(ctx: EvaluationContext) -> float:
     """
     BLOSUM62 similarity score.
-    
-    Sum of BLOSUM62 scores for all aligned positions,
-    normalized by sequence length.
+
+    Sum of BLOSUM62 scores over aligned positions, divided by length.
     """
-    designed = ctx.sequence
-    reference = ctx.metadata.get("reference_sequence")
-    
-    if reference is None:
-        raise ValueError("sequence.blosum_similarity requires metadata['reference_sequence']")
-    
-    if len(designed) != len(reference):
-        raise ValueError(f"Length mismatch: designed={len(designed)}, reference={len(reference)}")
-    
+    designed, reference = _aligned_pair(ctx, "sequence.blosum_similarity")
     total_score = sum(_blosum_score(d, r) for d, r in zip(designed, reference))
     return float(total_score / len(designed))

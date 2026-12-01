@@ -17,18 +17,10 @@ ProtGauge is a comprehensive, extensible Python package for evaluating protein s
 ## Installation
 
 ```bash
-# Core package (sequence metrics only)
 pip install protgauge
-
-# With all optional dependencies
-pip install protgauge[all]
-
-# Individual extras
-pip install protgauge[bio]           # Biopython for sequence analysis
-pip install protgauge[ligand]        # RDKit for ligand metrics
-pip install protgauge[posebusters]   # PoseBusters validity checks
-pip install protgauge[cli]           # Command-line interface
 ```
+
+All dependencies are installed automatically. Requires Python 3.9 or newer.
 
 ## Quick Start
 

@@ -360,4 +360,3 @@ if __name__ == "__main__":
         plot_metric_comparison(evaluator, "developability.sasa_total", "sasa_comparison.png")
     else:
         print(f"Test structures directory not found: {test_dir}")
-        print("Run test_structures_generator.py first")

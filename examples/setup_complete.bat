@@ -87,7 +87,7 @@ for name, status in checks.items():
 if all(checks.values()):
     print("\n✓ All systems ready!")
     print("\nNext steps:")
-    print("  1. Test: python ProtGauge\\examples\\example_developability.py ProtGauge\\examples\\test_structures\\test_mixed.pdb")
+    print("  1. Test: python ProtGauge\\examples\\example_developability.py ProtGauge\\examples\\test_structures\\1qys.pdb")
     print("  2. Full pipeline: python ProtGauge\\examples\\rfd_full_pipeline.py --designs_per_type 5")
 else:
     print("\n✗ Some components not installed. Check above.")

@@ -30,12 +30,17 @@ python developability_batch.py
 #   - sasa_comparison.png (bar chart comparison)
 ```
 
-#### Generate Test Structures
+#### Test Structures
 
-```bash
-python test_structures_generator.py
-# Creates test_structures/test_mixed.pdb and test_structures/test_simple.pdb
-```
+`test_structures/` holds real experimental structures, taken from the
+[RFdiffusion](https://github.com/RosettaCommons/RFdiffusion) example inputs:
+
+| File | PDB entry | Contents |
+|---|---|---|
+| `1qys.pdb` | 1QYS | Top7, a de novo designed protein (single chain, mixed α/β) |
+| `1YCR.pdb` | 1YCR | MDM2 bound to a p53 peptide (two chains, peptide-binder reference) |
+| `2KL8.pdb` | 2KL8 | De novo designed protein, NMR structure (single chain) |
+| `nickel_symmetric_motif.pdb` | — | Symmetric His motif for metal-binding site design |
 
 ### Input Format
 

@@ -81,7 +81,7 @@ def main():
         print(f"{'='*70}\n")
         
         run_cmd(
-            "python j:\\2026\\ProtGauge\\examples\\example_developability.py j:\\2026\\ProtGauge\\examples\\test_structures\\test_mixed.pdb",
+            "python j:\\2026\\ProtGauge\\examples\\example_developability.py j:\\2026\\ProtGauge\\examples\\test_structures\\1qys.pdb",
             "Testing: Evaluate a sample PDB"
         )
         

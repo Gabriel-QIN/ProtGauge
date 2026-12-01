@@ -18,7 +18,7 @@ from protgauge.core.result import MetricResult
 
 log = logging.getLogger(__name__)
 
-__version__ = "0.1.0"
+__version__ = "1.1.0"
 
 
 def load_metrics(extra_paths: Sequence[str | Path] | None = None) -> None:

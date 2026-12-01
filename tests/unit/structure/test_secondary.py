@@ -12,7 +12,12 @@ def simple_ctx():
     from Bio.PDB import PDBParser
     from pathlib import Path
     
-    test_pdb = Path("j:/2026/ProtGauge/examples/test_structures/test_simple.pdb")
+    # 2KL8: de novo designed protein, NMR structure. Taken from the
+    # RFdiffusion example inputs; see examples/README.md for provenance.
+    test_pdb = (
+        Path(__file__).resolve().parents[3]
+        / "examples" / "test_structures" / "2KL8.pdb"
+    )
     if test_pdb.exists():
         parser = PDBParser(QUIET=True)
         structure = parser.get_structure("test", str(test_pdb))
@@ -21,22 +26,34 @@ def simple_ctx():
         pytest.skip("Test PDB file not found")
 
 
-def test_secondary_structure_returns_string(simple_ctx):
-    """Test that secondary_structure returns a string."""
+def test_secondary_structure_returns_numeric_mapping(simple_ctx):
+    """The metric returns per-residue numeric codes, keyed by chain:resseq.
+
+    MetricResult.value is numeric by contract, so the metric cannot return the
+    H/E/L string; assign_secondary_structure() is the string entry point.
+    """
     pytest.importorskip("Bio")
-    from protgauge.metrics.structure.secondary_structure import secondary_structure
-    
+    from protgauge.metrics.structure.secondary_structure import (
+        SS_CODES,
+        secondary_structure,
+    )
+
     result = secondary_structure(simple_ctx)
-    assert isinstance(result, str)
+    assert isinstance(result, dict)
     assert len(result) > 0
+    assert all(isinstance(k, str) and ":" in k for k in result)
+    assert all(v in set(SS_CODES.values()) for v in result.values())
 
 
-def test_secondary_structure_valid_chars(simple_ctx):
-    """Test that secondary structure uses only H/E/L."""
+def test_assign_secondary_structure_valid_chars(simple_ctx):
+    """The string assignment uses only H/E/L."""
     pytest.importorskip("Bio")
-    from protgauge.metrics.structure.secondary_structure import secondary_structure
-    
-    result = secondary_structure(simple_ctx)
+    from protgauge.metrics.structure.secondary_structure import (
+        assign_secondary_structure,
+    )
+
+    result = assign_secondary_structure(simple_ctx.structure)
+    assert len(result) > 0
     assert all(c in 'HEL' for c in result)
 
 
