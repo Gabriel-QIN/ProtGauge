@@ -36,7 +36,7 @@
 pip install protgauge
 
 # Or install from source
-git clone https://github.com/proteusdesign/protgauge.git
+git clone https://github.com/Gabriel-QIN/ProtGauge.git
 cd protgauge
 pip install -e .
 
@@ -131,7 +131,7 @@ results = evaluator.evaluate(ctx, ["confidence.ipsae2"])
 
 ### Q: What thresholds should I use to judge whether a design is good?
 
-**A:** See the "high-quality design benchmarks" in [BEST_PRACTICES.md](BEST_PRACTICES.md). Quick reference:
+**A:** See the "high-quality design benchmarks" in [BEST_PRACTICES.md](docs/BEST_PRACTICES.md). Quick reference:
 
 ```
 Excellent design:
@@ -166,7 +166,7 @@ spec = registry.get_spec("structure.clashscore")
 print(spec.direction)  # Direction.LOWER_BETTER
 ```
 
-For the full list of metric directions, see [metrics.md](metrics.md).
+For the full list of metric directions, see [metrics.md](docs/metrics.md).
 
 ### Q: Some metrics need a reference structure. What if I don't have one?
 
@@ -601,7 +601,7 @@ results = evaluator.evaluate(ctx, [new_metric])
 
 # 3. Check for changed return types
 # Some return value types changed in v1.2.0
-# See MIGRATION_GUIDE.md for details
+# See the changelog for details
 ```
 
 ---
@@ -758,19 +758,17 @@ class MyDesignTool:
 
 ### Documentation
 
-- 📖 [Full API documentation](docs/API.md) - every function and class
+- 📖 [Python API reference](docs/API.md) - every function and class
 - 📊 [Metric reference](docs/metrics.md) - all 174+ metrics explained
 - 📚 [Best practices](docs/BEST_PRACTICES.md) - design evaluation guide
 - 🎓 [Workflow tutorial](docs/WORKFLOW_TUTORIAL.md) - complete examples
-- 🚀 [Roadmap](METRICS_ROADMAP.md) - plans ahead
-- 🔄 [Migration guide](MIGRATION_GUIDE.md) - upgrading v1.1 → v1.2
+- 🗒️ [Changelog](CHANGELOG.md) - release history and upgrade notes
 
 ### Community
 
-- 💻 [GitHub repository](https://github.com/proteusdesign/protgauge)
-- 🐛 [Issue tracker](https://github.com/proteusdesign/protgauge/issues)
-- 💬 [Discussion forum](https://github.com/proteusdesign/protgauge/discussions)
-- 📧 [Contact](mailto:support@proteusdesign.org)
+- 💻 [GitHub repository](https://github.com/Gabriel-QIN/ProtGauge)
+- 🐛 [Issue tracker](https://github.com/Gabriel-QIN/ProtGauge/issues)
+- 💬 [Discussion forum](https://github.com/Gabriel-QIN/ProtGauge/discussions)
 - 🤝 [Contribution guide](CONTRIBUTING.md)
 
 ### Related Tools
@@ -785,5 +783,5 @@ class MyDesignTool:
 
 **Version**: ProtGauge v1.2.0+
 
-**Maintainer**: The Proteus Design team
+**Maintainer**: The ProtGauge team
 

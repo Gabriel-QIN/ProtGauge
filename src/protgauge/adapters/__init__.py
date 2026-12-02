@@ -39,3 +39,19 @@ class ConfidenceRecord:
     model_name: str = ""
     chain_to_residue_indices: dict[str, list[int]] = field(default_factory=dict)
     metadata: dict = field(default_factory=dict)
+
+
+from protgauge.adapters.alphafold2 import load_colabfold_confidence  # noqa: E402
+from protgauge.adapters.alphafold3 import load_alphafold3_confidence  # noqa: E402
+from protgauge.adapters.boltz import load_boltz_confidence  # noqa: E402
+from protgauge.adapters.chai import load_chai_confidence  # noqa: E402
+from protgauge.adapters.protenix import load_protenix_confidence  # noqa: E402
+
+__all__ = [
+    "ConfidenceRecord",
+    "load_colabfold_confidence",
+    "load_alphafold3_confidence",
+    "load_boltz_confidence",
+    "load_chai_confidence",
+    "load_protenix_confidence",
+]
