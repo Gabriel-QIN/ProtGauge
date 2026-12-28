@@ -64,9 +64,7 @@ def load_chai_confidence(json_path: str | Path) -> ConfidenceRecord:
     ptm = data.get("ptm")
     iptm = data.get("iptm")
     pae = (
-        np.asarray(data["pae"], dtype=float)
-        if "pae" in data and data["pae"] is not None
-        else None
+        np.asarray(data["pae"], dtype=float) if "pae" in data and data["pae"] is not None else None
     )
 
     chain_map = {"A": list(range(len(plddt)))}

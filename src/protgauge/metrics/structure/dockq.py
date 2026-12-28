@@ -168,9 +168,7 @@ def compute_dockq(
     else:
         lrmsd = 0.0
 
-    dockq = (
-        fnat + 1.0 / (1.0 + (irmsd / 1.5) ** 2) + 1.0 / (1.0 + (lrmsd / 8.5) ** 2)
-    ) / 3.0
+    dockq = (fnat + 1.0 / (1.0 + (irmsd / 1.5) ** 2) + 1.0 / (1.0 + (lrmsd / 8.5) ** 2)) / 3.0
 
     return {
         "fnat": float(fnat),

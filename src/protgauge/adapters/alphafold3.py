@@ -111,9 +111,7 @@ def load_alphafold3_confidence(
         }
 
     pae = (
-        np.asarray(data["pae"], dtype=float)
-        if "pae" in data and data["pae"] is not None
-        else None
+        np.asarray(data["pae"], dtype=float) if "pae" in data and data["pae"] is not None else None
     )
 
     ptm = summary.get("ptm", data.get("ptm"))

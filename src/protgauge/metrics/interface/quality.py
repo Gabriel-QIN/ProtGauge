@@ -31,9 +31,7 @@ def _fibonacci_sphere(n_points: int = 32) -> np.ndarray:
     idx = np.arange(n_points, dtype=float)
     phi = np.arccos(1.0 - 2.0 * (idx + 0.5) / n_points)
     theta = np.pi * (1.0 + 5.0**0.5) * idx
-    return np.column_stack(
-        [np.sin(phi) * np.cos(theta), np.sin(phi) * np.sin(theta), np.cos(phi)]
-    )
+    return np.column_stack([np.sin(phi) * np.cos(theta), np.sin(phi) * np.sin(theta), np.cos(phi)])
 
 
 _UNIT_DOTS = _fibonacci_sphere(32)
