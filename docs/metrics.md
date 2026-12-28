@@ -1,1049 +1,344 @@
 # ProtGauge Metrics Reference
 
-Complete list of 144 metrics in ProtGauge v1.1.0, organized by category.
+ProtGauge registers **177 metrics** across **15 categories**.
 
-> **Note**: This reference was last updated for ProtGauge v1.1.0 (2026-12-01).
-> Run `protgauge metrics list` to see the current metrics in your installation.
+> This page is generated from the live registry by `python tools/build_wiki.py`. To see what is registered in your own installation, run `protgauge metrics list`.
 
-## Quick Stats
+## Categories
 
-- **Total Metrics**: 144 (from 111, +33 new)
-- **Categories**: 15
-- **Category Breakdown**:
-  - Confidence: 30 (from 18, +12 new)
-  - Structure: 19 (from 11, +8 new)
-  - Interface: 10 (from 5, +5 new)
-  - Ligand: 16 (from 8, +8 new)
-  - Developability: 25 (from 15, +10 new)
-  - Metal: 2 (new category)
-  - Catalysis: 2 (new category)
-  - Designability, Diversity, Motif, Novelty, Consensus, Specificity, Sequence, Nucleic Acid: unchanged
+| Category | Metrics |
+|---|---|
+| [`catalysis`](#catalysis) | 8 |
+| [`confidence`](#confidence) | 30 |
+| [`consensus`](#consensus) | 3 |
+| [`designability`](#designability) | 5 |
+| [`developability`](#developability) | 25 |
+| [`diversity`](#diversity) | 10 |
+| [`interface`](#interface) | 12 |
+| [`ligand`](#ligand) | 16 |
+| [`metal`](#metal) | 4 |
+| [`motif`](#motif) | 8 |
+| [`novelty`](#novelty) | 7 |
+| [`nucleic_acid`](#nucleic-acid) | 8 |
+| [`sequence`](#sequence) | 11 |
+| [`specificity`](#specificity) | 7 |
+| [`structure`](#structure) | 23 |
+| **Total** | **177** |
 
----
+## Reading the tables
 
-## Sequence Metrics (11 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `sequence.length` | Sequence length | residues | none | Biopython |
-| `sequence.molecular_weight` | Molecular weight | Da | none | Biopython |
-| `sequence.isoelectric_point` | Isoelectric point | pH | none | Biopython |
-| `sequence.instability_index` | Guruprasad instability index | | ↓ lower | Biopython |
-| `sequence.gravy` | GRAVY hydrophobicity | | none | Biopython |
-| `sequence.aromaticity` | Fraction aromatic residues | | none | Biopython |
-| `sequence.molar_extinction_coefficient` | Molar extinction at 280nm | M⁻¹cm⁻¹ | none | Biopython |
-| `sequence.identity_to_reference` | Sequence identity vs reference | % | ↑ higher | Standard alignment |
-| `sequence.recovery` | Sequence recovery (correctly designed) | % | ↑ higher | PXDesignBench |
-| `sequence.identity` | Pairwise sequence identity | % | none | Standard alignment |
-| `sequence.blosum_similarity` | BLOSUM62-weighted similarity | score | ↑ higher | BLOSUM62 matrix |
-
-## Confidence Metrics (30 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `confidence.mean_plddt` | Mean per-residue pLDDT | | ↑ higher | AlphaFold |
-| `confidence.per_residue_plddt` | Per-residue pLDDT array | | ↑ higher | AlphaFold |
-| `confidence.min_plddt` | Minimum pLDDT | | ↑ higher | AlphaFold |
-| `confidence.plddt_below_50_fraction` | Fraction pLDDT < 50 | | ↓ lower | AlphaFold |
-| `confidence.mean_pae` | Mean predicted aligned error | Å | ↓ lower | AlphaFold |
-| `confidence.pae_interaction` | Interface PAE (binder→target) | Å | ↓ lower | FoldMetrics |
-| `confidence.pae_interaction_symmetric` | Symmetric interface PAE | Å | ↓ lower | FoldMetrics |
-| `confidence.pae_symmetrized` | Mean of PAE(i,j) and PAE(j,i) | Å | ↓ lower | FoldMetrics |
-| `confidence.pae_contacts` | Predicted interface contacts | count | ↑ higher | FoldMetrics |
-| `confidence.interface_pae_min` | Minimum interface PAE | Å | ↓ lower | FoldMetrics |
-| `confidence.interface_pae_max` | Maximum interface PAE | Å | ↓ lower | FoldMetrics |
-| `confidence.ptm` | Predicted TM-score (whole-chain) | | ↑ higher | AlphaFold |
-| `confidence.iptm` | Interface predicted TM-score | | ↑ higher | AlphaFold-Multimer |
-| `confidence.ranking_confidence` | [FIXED v1.1.0] 0.8×ipTM + 0.2×pTM (AF-Multimer specific) | | ↑ higher | AlphaFold-Multimer |
-| `confidence.pdockq` | pDockQ docking confidence | | ↑ higher | Bryant et al. 2022 |
-| `confidence.pdockq2` | [FIXED v1.1.0] Multi-variate regression model for interface prediction | | ↑ higher | Zhu et al. 2023 |
-| `confidence.ipsae` | [FIXED v1.1.0] Simplified ipSAE (deprecated, use ipsae2) | Å | ↓ lower | Tsukiyama et al. 2024 |
-| `confidence.ipsae2` | [FIXED v1.1.0] ipSAE2: official TM-score-style interface score, 0-1 scale | | ↑ higher | DunbrackLab/IPSAE2 (verified) |
-| `confidence.chain_plddt` | Per-chain mean pLDDT | | ↑ higher | FoldMetrics |
-| `confidence.binder_plddt` | Binder chain mean pLDDT | | ↑ higher | FoldMetrics |
-| `confidence.target_plddt` | Target chain mean pLDDT | | ↑ higher | FoldMetrics |
-| `confidence.interface_plddt` | Interface region mean pLDDT | | ↑ higher | FoldMetrics |
-| `confidence.pocket_plddt` | Pocket residue mean pLDDT | | ↑ higher | FoldMetrics |
-| `confidence.motif_plddt` | Motif region mean pLDDT | | ↑ higher | FoldMetrics |
-| `confidence.lis` | Ligand-interaction score (PAE-based) | | ↑ higher | FoldMetrics |
-| `confidence.ipsae_asymmetric` | Directional interface score (chain A→B) | | ↑ higher | FoldMetrics |
-| `confidence.chain_pair_iptm` | ipTM between specific chain pairs | | ↑ higher | FoldMetrics |
-| `confidence.native_ranking_score` | Native complex ranking score | | ↑ higher | FoldMetrics |
-| `confidence.interface_pae_matrix` | Full interface PAE matrix | | none | FoldMetrics |
-| `confidence.plddt_variance_per_chain` | Per-chain pLDDT variance | | ↓ lower | FoldMetrics |
-
-## Structure Metrics (19 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `structure.backbone_rmsd` | Backbone RMSD (N,CA,C,O) | Å | ↓ lower | Kabsch algorithm |
-| `structure.calpha_rmsd` | Cα RMSD | Å | ↓ lower | Kabsch algorithm |
-| `structure.heavyatom_rmsd` | All-heavy-atom RMSD | Å | ↓ lower | Kabsch algorithm |
-| `structure.tm_score` | TM-score | [0,1] | ↑ higher | Zhang & Skolnick 2004 |
-| `structure.lddt` | lDDT global score | [0,100] | ↑ higher | Mariani et al. 2013 |
-| `structure.lddt_per_residue` | Per-residue lDDT | [0,100] | ↑ higher | Mariani et al. 2013 |
-| `structure.gdt_ts` | GDT-TS (1,2,4,8Å) | % | ↑ higher | Zemla 2003 |
-| `structure.gdt_ha` | GDT-HA (0.5,1,2,4Å) | % | ↑ higher | Zemla 2003 |
-| `structure.gdt_1a` | GDT @ 1Å | % | ↑ higher | Zemla 2003 |
-| `structure.dockq` | DockQ combined score | [0,1] | ↑ higher | Basu & Wallner 2016 |
-| `structure.fnat` | Fraction of native contacts | [0,1] | ↑ higher | CAPRI metrics |
-| `structure.sasa_total` | Total solvent-accessible surface area | Ų | ↑ higher | Biotite/FreeSASA |
-| `structure.radius_of_gyration` | Radius of gyration | Å | none | Molecular geometry |
-| `structure.secondary_structure` | Per-residue secondary structure code (0=loop, 1=helix, 2=sheet), one row per residue | code | none | phi/psi Ramachandran assignment (Biopython) |
-| `structure.helix_fraction` | Fraction residues in α-helix | [0,1] | none | phi/psi Ramachandran assignment (Biopython) |
-| `structure.sheet_fraction` | Fraction residues in β-sheet | [0,1] | none | phi/psi Ramachandran assignment (Biopython) |
-| `structure.loop_fraction` | Fraction residues in loop / coil | [0,1] | none | phi/psi Ramachandran assignment (Biopython) |
-| `structure.clashscore` | Steric clash score per 1000 atoms | | ↓ lower | MolProbity |
-| `structure.ramachandran_outlier_fraction` | Dihedral angle outlier fraction | [0,1] | ↓ lower | MolProbity |
-| `structure.sasa_per_residue` | Per-residue SASA values | Ų | none | Biotite/FreeSASA |
-
-## Interface Metrics (10 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `interface.bsa` | [FIXED v1.1.0] Buried surface area | Ų | ↑ higher | DSSP/SASA |
-| `interface.n_contacts` | Number of interface contacts | count | ↑ higher | Distance-based |
-| `interface.shape_complementarity` | Shape complementarity (Sc) | [0,1] | ↑ higher | BoltzGen / Lawrence & Colman 1993 |
-| `interface.packing_density` | [FIXED v1.1.0] Interface packing density | atoms/Ų | ↑ higher | BindCraft |
-| `interface.hotspot_fraction` | Fraction of hotspot residues | [0,1] | ↑ higher | BindCraft |
-| `interface.irmsd` | Interface RMSD (DockQ-based) | Å | ↓ lower | DockQ v2 |
-| `interface.lrmsd` | Ligand RMSD (DockQ-based) | Å | ↓ lower | DockQ v2 |
-| `interface.fnat` | Fraction of native contacts | [0,1] | ↑ higher | CAPRI metrics |
-| `interface.hbond_count` | Hydrogen bond count with angle constraint | count | ↑ higher | ProLIF geometric |
-| `interface.lddt` | Interface region lDDT | [0,100] | ↑ higher | Mariani et al. 2013 |
-
-## Ligand Metrics (16 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `ligand.pocket_rmsd` | Ligand pocket RMSD | Å | ↓ lower | PXMeter |
-| `ligand.pb_valid` | PoseBusters all-checks passed | bool | ↑ higher | PoseBusters |
-| `ligand.pb_check_count` | PoseBusters checks passed | count | ↑ higher | PoseBusters |
-| `ligand.hbond_count` | [FIXED v1.1.0] Hydrogen bonds with angle constraint (D-H···A ≥ 120°) | count | ↑ higher | ProLIF geometric |
-| `ligand.hydrophobic_contacts` | Hydrophobic contacts (C-C < 4.5Å) | count | ↑ higher | ProLIF geometric |
-| `ligand.pi_stacking` | [FIXED v1.1.0] π-π stacking with angle constraint (Theta ≤ 30°) | count | ↑ higher | ProLIF geometric |
-| `ligand.ionic_interactions` | Ionic/salt bridges (< 4.5Å) | count | ↑ higher | ProLIF geometric |
-| `ligand.interaction_fingerprint` | Interaction vector [H,Hyd,π,Ion] | - | none | ProLIF geometric |
-| `ligand.rmsd` | Ligand heavy-atom RMSD to reference | Å | ↓ lower | PXMeter |
-| `ligand.lddt_pli` | Protein-ligand interface lDDT | [0,100] | ↑ higher | PXMeter |
-| `ligand.pocket_volume` | Ligand pocket volume | Ų | none | Geometry calculation |
-| `ligand.contact_residue_count` | Residues contacting ligand | count | ↑ higher | Distance-based |
-| `ligand.clash_count` | Steric clashes with protein | count | ↓ lower | vdW geometry |
-| `ligand.cation_pi_count` | Cation-π interactions | count | ↑ higher | ProLIF geometric |
-| `ligand.halogen_bond_count` | Halogen bonds | count | ↑ higher | ProLIF geometric |
-| `ligand.posebusters_details` | Per-check PoseBusters results | dict | none | PoseBusters |
-
-**Implementation**: ProLIF metrics use simplified geometric criteria (distance-based). Full angle-dependent detection requires the ProLIF library. Requires RDKit and Bio.PDB/gemmi.
-
-## Motif Metrics (6 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `motif.rmsd` | Motif backbone RMSD | Å | ↓ lower | Scaffold-Lab |
-| `motif.success_rate` | Motif RMSD < threshold | [0,1] | ↑ higher | Scaffold-Lab |
-| `motif.heavyatom_rmsd` | Motif all-heavy RMSD | Å | ↓ lower | Scaffold-Lab |
-| `motif.motif_rmsd` | Functional motif Cα RMSD | Å | ↓ lower | Scaffold-Lab |
-| `motif.motif_lddt` | Motif lDDT | [0,100] | ↑ higher | Scaffold-Lab |
-| `motif.chi_deviation` | Mean chi angle deviation | degrees | ↓ lower | Scaffold-Lab (stub) |
-
-## Diversity Metrics (6 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `diversity.mean_pairwise_identity` | Mean pairwise sequence identity | [0,1] | ↓ lower | Scaffold-Lab |
-| `diversity.sequence_entropy` | Per-position Shannon entropy | bits | ↑ higher | Scaffold-Lab |
-| `diversity.unique_sequences` | Unique sequence count | count | ↑ higher | Scaffold-Lab |
-| `diversity.pairwise_sequence_diversity` | Mean pairwise diversity (1-ID) | [0,1] | ↑ higher | Scaffold-Lab |
-| `diversity.pairwise_structure_diversity` | Mean pairwise Cα RMSD | Å | ↑ higher | Scaffold-Lab |
-| `diversity.cluster_coverage` | Number of distinct clusters | count | ↑ higher | Scaffold-Lab |
-
-## Novelty Metrics (5 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `novelty.max_identity_to_pdb` | Max PDB sequence identity | [0,1] | ↓ lower | MMseqs2 search |
-| `novelty.is_novel` | Identity < threshold (0.3) | bool | ↑ higher | Standard cutoff |
-| `novelty.sequence_novelty` | 1 - max BLAST identity | [0,1] | ↑ higher | BLAST/MMseqs2 |
-| `novelty.structure_novelty` | 1 - max TM-score to PDB | [0,1] | ↑ higher | TM-align |
-| `novelty.combined_novelty` | Geometric mean of seq+struct | [0,1] | ↑ higher | Combined metric |
-
-## Specificity Metrics (5 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `specificity.selectivity` | On-target minus mean off-target | | ↑ higher | ProtDBench |
-| `specificity.interface_gap` | On vs best off-target gap | | ↑ higher | ProtDBench |
-| `specificity.off_target_score` | Max predicted off-target affinity | | ↓ lower | ProtDBench |
-| `specificity.specificity_ratio` | Target / max off-target | | ↑ higher | ProtDBench |
-| `specificity.promiscuity_index` | Number of off-target hits | count | ↓ lower | ProtDBench |
-
-## Designability Metrics (2 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `designability.scrmsd` | Self-consistency RMSD | Å | ↓ lower | PXDesignBench |
-| `designability.sc_tm` | Self-consistency TM-score | [0,1] | ↑ higher | PXDesignBench |
-
-## Developability Metrics (25 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `developability.net_charge` | Net charge at pH 7 | e | none | Biopython |
-| `developability.net_charge_ph` | Net charge (configurable pH) | e | none | Biopython |
-| `developability.hydrophobic_fraction` | Fraction hydrophobic residues | [0,1] | none | ProtParam |
-| `developability.cysteine_fraction` | Fraction cysteine residues | [0,1] | ↓ lower | Biopython |
-| `developability.amino_acid_composition` | Per-residue amino acid counts | profile | none | Biopython |
-| `developability.sequence_entropy` | Shannon entropy of AA composition | bits | ↓ lower | Information theory |
-| `developability.low_complexity_fraction` | Low-complexity regions (SEG) | [0,1] | ↓ lower | SEG algorithm |
-| `developability.sasa_total` | Total solvent-accessible surface area | Ų | ↑ higher | Biotite/FreeSASA |
-| `developability.sasa_nonpolar` | Nonpolar SASA | Ų | ↓ lower | Biotite/FreeSASA |
-| `developability.sasa_polar` | Polar SASA | Ų | ↑ higher | Biotite/FreeSASA |
-| `developability.sasa_charged` | Charged SASA | Ų | ↑ higher | Biotite/FreeSASA |
-| `developability.sasa_nonpolar_fraction` | Nonpolar fraction of SASA | [0,1] | ↓ lower | Biotite/FreeSASA |
-| `developability.surface_hydrophobic_patch_count` | Number of hydrophobic patches | count | ↓ lower | Surface analysis |
-| `developability.largest_hydrophobic_patch_area` | Area of largest hydrophobic patch | Ų | ↓ lower | Surface analysis |
-| `developability.disulfide_count` | Number of disulfide bonds | count | ↑ higher | Structure analysis |
-| `developability.unpaired_cysteine_count` | Cysteines without disulfide partners | count | ↓ lower | Structure analysis |
-| `developability.cysteine_missing_sg_count` | Cysteines with missing SG atoms | count | ↓ lower | Structure analysis |
-| `developability.n_glycosylation_motif_count` | N-X-S/T motifs (X≠P) | count | none | Sequence motif |
-| `developability.deamidation_motif_count` | N-G or N-S motifs | count | ↓ lower | Sequence motif |
-| `developability.oxidation_prone_residue_count` | Methionine + Tryptophan count | count | ↓ lower | Amino acid composition |
-| `developability.disulfide_pair_list` | List of disulfide residue pairs | list | none | Structure analysis |
-| `developability.cavity_volume` | Largest internal cavity volume | Ų | ↓ lower | Structure analysis |
-| `developability.packing_density` | Core packing density | atoms/Ų | ↑ higher | Structure analysis |
-| `developability.exposed_charge_patch_count` | Clusters of exposed charges | count | ↓ lower | Surface + charge |
-| `developability.salt_bridge_count` | Charged residue pairs <4Å | count | ↑ higher | Electrostatics |
-
-## Consensus Metrics (3 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `consensus.pae_agreement` | Mean PAE difference across models | Å | ↓ lower | Multi-model analysis |
-| `consensus.plddt_std` | Per-residue pLDDT std | | ↓ lower | Multi-model analysis |
-| `consensus.calpha_rmsd_spread` | Mean pairwise Cα RMSD | Å | ↓ lower | Multi-model analysis |
-
-## Metal Coordination Metrics (2 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `metal.coordination_number` | Coordinating atoms per metal | count | none | FunctionalGeometry |
-| `metal.coordination_geometry_type` | Coordination geometry classification | string | none | FunctionalGeometry |
-
-## Catalysis Metrics (2 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `catalysis.active_site_rmsd` | Active-site heavy-atom RMSD | Å | ↓ lower | FunctionalGeometry |
-| `catalysis.constraint_satisfaction` | Active-site geometry constraint satisfaction | [0,1] | ↑ higher | FunctionalGeometry |
-
-## Nucleic Acid Metrics (2 metrics)
-
-| Name | Description | Unit | Direction | Source |
-|------|-------------|------|-----------|--------|
-| `nucleic_acid.has_nucleic_chains` | [FIXED v1.1.0] Contains nucleic-acid chains | bool | none | Chain analysis |
-| `nucleic_acid.backbone_rmsd` | Phosphate-backbone RMSD | Å | ↓ lower | Kabsch algorithm |
+- **Direction** - whether a larger or smaller value is better. Metrics marked `-` are descriptive and have no preferred direction.
+- **Requires** - the `EvaluationContext` fields the metric needs. If a field is absent the metric returns a `missing_input` result instead of raising.
+- **Source** - the upstream tool or publication the implementation follows.
 
 ---
 
----
+## catalysis
 
-## Detailed API Reference: 50+ New Metrics (v1.1.0)
+8 metrics.
 
-### Confidence Metrics
-
-#### confidence.interface_plddt
-
-**Category**: Confidence / Interface  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: None (0–100 scale)  
-**Direction**: ↑ higher_better  
-**Range**: 0–100  
-
-**Definition**:  
-Mean per-residue pLDDT score (AlphaFold confidence) restricted to residues at the interface (within 8 Å between chains). Reflects model confidence specifically in the interaction region.
-
-**Input Requirements**:
-- `ctx.confidence.plddt` (per-residue array, length = num_residues)
-- `ctx.binder_chains` (list of binder chain IDs)
-- `ctx.target_chains` (list of target chain IDs)
-
-**Calculation Formula**:
-```
-interface_residues = residues within 8 Å between binder and target
-interface_plddt = mean(plddt[i] for i in interface_residues)
-```
-
-**Usage Example**:
-```python
-ctx = EvaluationContext(structure=s, confidence=conf, binder_chains=["A"], target_chains=["B"])
-result = evaluator.evaluate(ctx, ["confidence.interface_plddt"])
-print(f"Interface confidence: {result['confidence.interface_plddt']:.1f}")
-# Expected: 70–90 for high-quality binders
-```
-
-**Reference**: Johnson et al., 2023 (FoldMetrics)  
-**Related Metrics**: `confidence.binder_plddt`, `confidence.target_plddt`, `confidence.pdockq2`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `catalysis.active_site_plddt` | Mean pLDDT confidence for catalytic site residues. Requires ctx.confidence.plddt and ctx.motif.catalytic_residues. | - | higher is better | `structure`, `confidence`, `motif` | ProtGauge / AlphaFold confidence |
+| `catalysis.active_site_rmsd` | RMSD of catalytic residue heavy atoms vs reference active site. Requires ctx.motif to carry residue_ids (list of (chain, resseq) tuples). | Å | lower is better | `structure`, `reference`, `motif` | RFdiffusion2 / PXDesignBench |
+| `catalysis.active_site_tm` | TM-score computed over catalytic residue Cα atoms vs reference | - | higher is better | `structure`, `reference`, `motif` | RFdiffusion2 / PXDesignBench |
+| `catalysis.angle_deviation` | Mean absolute deviation of catalytic angles from reference. Example: Ser-His-Asp catalytic triad angles. Requires ctx.motif.catalytic_angle_specs. | ° | lower is better | `structure`, `reference`, `motif` | RFdiffusion2 / M-CSA |
+| `catalysis.constraint_satisfaction` | Fraction of satisfied geometric constraints (distance/angle/dihedral ranges). Requires ctx.motif.constraints with format: [{'type': 'distance'\|'angle'\|'dihedral', 'atoms': [...], 'min': X, 'max': Y}, ...] | - | higher is better | `structure`, `motif` | RFdiffusion2 constraint system |
+| `catalysis.functional_atom_rmsd` | RMSD of catalytic site key atoms (e.g., Ser-OG, His-NE2). Requires ctx.motif.catalytic_residues and ctx.motif.atom_names. | Å | lower is better | `structure`, `reference`, `motif` | RFdiffusion2 / PXDesignBench |
+| `catalysis.mechanism_coverage` | Fraction of known catalytic mechanism steps that are implemented. Requires ctx.motif.mechanism_steps (list of step descriptors). Each step is validated based on presence of required atoms/residues. | - | higher is better | `structure`, `motif` | M-CSA / RFdiffusion2 |
+| `catalysis.residue_recovery` | Fraction of reference catalytic residues preserved in design. Requires ctx.motif.catalytic_residues (list of (chain, resseq) tuples) and ctx.reference. | - | higher is better | `structure`, `reference`, `motif` | RFdiffusion2 / M-CSA |
 
 ---
 
-#### confidence.pdockq2
+## confidence
 
-**Category**: Confidence / Interface  
-**Version**: v1.1.0 (Fixed)  
-**Type**: float  
-**Unit**: None (0–1 scale)  
-**Direction**: ↑ higher_better  
-**Range**: 0–1  
+30 metrics.
 
-**Definition**:  
-Multi-variate logistic regression model trained on interface quality features (PAE, pLDDT, interface contacts) to predict docking success. Official successor to pDockQ, provides calibrated probabilities on [0,1].
-
-**Input Requirements**:
-- `ctx.confidence.pae` (PAE matrix)
-- `ctx.confidence.plddt` (per-residue pLDDT)
-- Interface contact map
-
-**Calculation Formula**:
-```
-features = [mean_interface_pae, mean_interface_plddt, n_contacts, fnat_estimate]
-pdockq2 = logistic(β₀ + Σ βᵢ × featureᵢ)
-```
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["confidence.pdockq2"])
-if results["confidence.pdockq2"] > 0.60:
-    print("✓ Strong interface prediction")
-```
-
-**Reference**: Zhu et al., 2023 (pDockQ2 paper)  
-**Related Metrics**: `confidence.pdockq`, `confidence.ipsae2`, `confidence.iptm`
-
----
-
-#### confidence.ipsae2
-
-**Category**: Confidence / Interface  
-**Version**: v1.1.0 (Fixed)  
-**Type**: float  
-**Unit**: None (0–1 scale, TM-score-style)  
-**Direction**: ↑ higher_better  
-**Range**: 0–1  
-
-**Definition**:  
-Official TM-score-normalized interface prediction score from DunbrackLab's ipSAE2 model. Replaces deprecated `confidence.ipsae`. Computed from symmetrized PAE at the interface and pLDDT.
-
-**Input Requirements**:
-- `ctx.confidence.pae` (PAE matrix, shape = [L, L])
-- `ctx.confidence.plddt` (per-residue pLDDT)
-- Interface definition (chain pairs)
-
-**Calculation Formula**:
-```
-interface_pae_avg = mean(PAE[i,j] for i in binder, j in target)
-pae_norm = exp(-interface_pae_avg² / 2)
-plddt_weight = mean(plddt[interface_residues]) / 100
-ipsae2 = pae_norm * plddt_weight
-```
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["confidence.ipsae2"])
-confidence_level = "High" if results["confidence.ipsae2"] > 0.70 else "Medium"
-print(f"Interface confidence: {confidence_level}")
-```
-
-**Reference**: DunbrackLab (verified in ProtGauge v1.1.0)  
-**Related Metrics**: `confidence.ipsae` (deprecated), `confidence.pae_interaction`, `confidence.pdockq2`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `confidence.binder_plddt` | Mean pLDDT over all binder chains | - | higher is better | `confidence`, `binder_chains` | ProtGauge |
+| `confidence.chain_pair_iptm` | Per-chain-pair ipTM scores (if available) | - | higher is better | `confidence` | ProtGauge |
+| `confidence.chain_plddt` | Mean pLDDT per chain | - | higher is better | `confidence` | ProtGauge |
+| `confidence.interface_pae_matrix` | Cross-chain PAE matrix (binder vs target) | A | lower is better | `confidence`, `binder_chains`, `target_chains` | ProtGauge / AlphaFold2 |
+| `confidence.interface_pae_max` | Maximum PAE in interface block (worst predicted contact) | A | lower is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / AlphaFold2 |
+| `confidence.interface_pae_min` | Minimum PAE in interface block (best predicted contact) | A | lower is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / AlphaFold2 |
+| `confidence.interface_plddt` | Mean pLDDT of interface residues (PAE < 5Å) | - | higher is better | `confidence`, `binder_chains`, `target_chains` | ProtGauge |
+| `confidence.ipsae` | [DEPRECATED] Interface pAE averaged over spatially-close cross-chain pairs (Cα ≤12Å). Simplified non-standard approximation; prefer confidence.ipsae2. | Å | lower is better | `confidence`, `structure`, `binder_chains`, `target_chains` | DunbrackLab/IPSAE (simplified local approximation, not official IPSAE2) |
+| `confidence.ipsae2` | ipSAE2: directional PAE-based interface confidence, faithfully ported from DunbrackLab/IPSAE2 (the rewritten ipsae2 tool). For each reference residue, qualifying cross-chain residues (PAE <= cutoff, default 10 A) set a dynamic TM-score-style d0, and the mean 1/(1+(PAE/d0)^2) is taken; the max over reference residues in each direction is computed, and the larger of the two directional scores (binder->target, target->binder) is reported. Unitless 0-1 score, higher is better, directly comparable to ipTM. | - | higher is better | `confidence`, `binder_chains`, `target_chains` | DunbrackLab/IPSAE2 (https://github.com/DunbrackLab/IPSAE2), src/ipsae/scores.py::score_direction / protein_d0, verified against upstream source on 2026-12-01 |
+| `confidence.ipsae_asymmetric` | Bidirectional ipSAE scores (binder→target, target→binder) | - | higher is better | `confidence`, `binder_chains`, `target_chains` | DunbrackLab/IPSAE2 |
+| `confidence.iptm` | Interface-predicted TM-score (inter-chain confidence) | - | higher is better | `confidence` | FoldMetrics / AlphaFold2 |
+| `confidence.lis` | Local Interaction Score (interface quality, 0-100) | % | higher is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / DunbrackLab |
+| `confidence.mean_pae` | Mean predicted aligned error over all residue pairs | A | lower is better | `confidence` | FoldMetrics / AlphaFold2 |
+| `confidence.mean_plddt` | Mean pLDDT over all residues | - | higher is better | `confidence` | FoldMetrics / AlphaFold2 |
+| `confidence.min_plddt` | Minimum pLDDT (weakest residue confidence) | - | higher is better | `confidence` | FoldMetrics / AlphaFold2 |
+| `confidence.motif_plddt` | Mean pLDDT within functional motif | - | higher is better | `confidence`, `motif` | ProtGauge |
+| `confidence.native_ranking_score` | Native ranking confidence (native_ranking_score or 0.8*ipTM + 0.2*pTM) | - | higher is better | `confidence` | ProtGauge / AlphaFold2 |
+| `confidence.pae_contacts` | Number of predicted interface contacts (PAE < 5Å) | count | higher is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / AlphaFold2 |
+| `confidence.pae_interaction` | Mean PAE over the binder–target interface block | A | lower is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / AlphaFold2 |
+| `confidence.pae_interaction_symmetric` | Mean PAE over both interface blocks (binder→target + target→binder) | A | lower is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / AlphaFold2 |
+| `confidence.pae_symmetrized` | Mean of PAE(i,j) and PAE(j,i) for all pairs | A | lower is better | `confidence` | FoldMetrics / AlphaFold2 |
+| `confidence.pdockq` | pDockQ: model-level docking confidence from interface pLDDT | - | higher is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / Bryant & Elofsson 2022 (10.1038/s41492-022-00432-3) |
+| `confidence.pdockq2` | pDockQ2: multivariate regression model of PAE and interface pLDDT | - | higher is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / Bryant & Elofsson 2023 (10.1093/bioinformatics/btac637) |
+| `confidence.per_residue_plddt` | Per-residue pLDDT values | - | higher is better | `confidence` | FoldMetrics / AlphaFold2 |
+| `confidence.plddt_below_50_fraction` | Fraction of residues with pLDDT < 50 (disordered) | fraction | lower is better | `confidence` | FoldMetrics / AlphaFold2 |
+| `confidence.plddt_variance_per_chain` | Variance of pLDDT within each chain | - | - | `confidence` | ProtGauge |
+| `confidence.pocket_plddt` | Mean pLDDT in binding pocket region | - | higher is better | `confidence` | ProtGauge |
+| `confidence.ptm` | Predicted TM-score (whole-chain) | - | higher is better | `confidence` | FoldMetrics / AlphaFold2 |
+| `confidence.ranking_confidence` | AlphaFold-Multimer ranking confidence: 0.8*ipTM + 0.2*pTM (AF-Multimer only) | - | higher is better | `confidence` | FoldMetrics / AlphaFold2-Multimer (Evans et al. 2022) |
+| `confidence.target_plddt` | Mean pLDDT over all target chains | - | higher is better | `confidence`, `target_chains` | ProtGauge |
 
 ---
 
-#### confidence.binder_plddt
+## consensus
 
-**Category**: Confidence / Chain-specific  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: None (0–100 scale)  
-**Direction**: ↑ higher_better  
-**Range**: 0–100  
+3 metrics.
 
-**Definition**:  
-Mean per-residue pLDDT across all residues in binder chains. Indicates AlphaFold's confidence in the binder structure independent of interface.
-
-**Input Requirements**:
-- `ctx.confidence.plddt` (per-residue array)
-- `ctx.binder_chains` (list of chain IDs)
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["confidence.binder_plddt"])
-if results["confidence.binder_plddt"] < 50:
-    print("⚠ Binder structure is poorly predicted; reconsider design")
-```
-
-**Related Metrics**: `confidence.target_plddt`, `confidence.interface_plddt`, `confidence.mean_plddt`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `consensus.calpha_rmsd_spread` | Mean pairwise Cα RMSD across multiple structure predictions of same sample. Requires ctx.properties['consensus.structures'] as list of Bio.PDB structures. | Å | lower is better | `structure` | FoldMetrics (BSD-3-Clause) |
+| `consensus.pae_agreement` | Mean absolute difference in PAE matrices across multiple model predictions. Requires ctx.properties['consensus.confidence_records'] as list of ConfidenceRecord. | Å | lower is better | `confidence` | FoldMetrics (BSD-3-Clause) |
+| `consensus.plddt_std` | Mean per-residue standard deviation of pLDDT across multiple model predictions. Requires ctx.properties['consensus.confidence_records'] as list of ConfidenceRecord. | - | lower is better | `confidence` | FoldMetrics (BSD-3-Clause) |
 
 ---
 
-#### confidence.pocket_plddt
+## designability
 
-**Category**: Confidence / Motif  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: None (0–100 scale)  
-**Direction**: ↑ higher_better  
-**Range**: 0–100  
+5 metrics.
 
-**Definition**:  
-Mean pLDDT restricted to pocket residues (ligand-binding pocket, specified by motif or distance-based). Critical for evaluating confidence in ligand-binding sites.
-
-**Input Requirements**:
-- `ctx.confidence.plddt`
-- `ctx.motif` (MotifSpec defining pocket) OR `ctx.ligand` (for distance-based detection)
-
-**Usage Example**:
-```python
-ctx = EvaluationContext(..., motif=MotifSpec(residues=["HIS45", "ASP78", ...]))
-results = evaluator.evaluate(ctx, ["confidence.pocket_plddt"])
-if results["confidence.pocket_plddt"] < 0.65:
-    print("Pocket region has low pLDDT; may not bind ligand reliably")
-```
-
-**Related Metrics**: `confidence.motif_plddt`, `confidence.interface_plddt`, `ligand.lddt_pli`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `designability.designable` | Binary designability flag: 1.0 if scRMSD <= threshold (default 2.0 A) and (if confidence provided) mean pLDDT >= 70.0, else 0.0 | bool | higher is better | `structure`, `reference` | RFdiffusion / PXDesignBench |
+| `designability.sc_pae` | Mean self-consistency PAE of the refolded structure | A | lower is better | `confidence` | ProtGauge / RFdiffusion |
+| `designability.sc_plddt` | Mean self-consistency pLDDT of the refolded structure (0-100 scale) | pLDDT | higher is better | `confidence` | ProtGauge / RFdiffusion |
+| `designability.sc_tm` | Self-consistency TM-score (predicted vs design backbone) | - | higher is better | `structure`, `reference` | PXDesignBench / Scaffold-Lab |
+| `designability.scrmsd` | Self-consistency RMSD (predicted vs design backbone) | A | lower is better | `structure`, `reference` | PXDesignBench / Scaffold-Lab |
 
 ---
 
-### Interface Metrics (New)
+## developability
 
-#### interface.shape_complementarity
+25 metrics.
 
-**Category**: Interface / Geometry  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: None (0–1 scale)  
-**Direction**: ↑ higher_better  
-**Range**: 0–1  
-
-**Definition**:  
-Measure of geometric fit between binding partners. Based on BoltzGen / Lawrence & Colman 1993 algorithm. High values indicate close shape match (good for specificity).
-
-**Input Requirements**:
-- `ctx.structure` (3D coordinates)
-- `ctx.binder_chains`, `ctx.target_chains`
-
-**Calculation Formula**:
-```
-Sc = (volume_overlap) / (volume_union)
-# 1.0 = perfect overlap, 0.0 = no fit
-```
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["interface.shape_complementarity"])
-if results["interface.shape_complementarity"] > 0.70:
-    print("✓ Excellent shape fit")
-```
-
-**Reference**: Lawrence & Colman, 1993; BoltzGen (Joshi et al.)  
-**Related Metrics**: `interface.bsa`, `interface.packing_density`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `developability.amino_acid_composition` | Fraction of a given amino acid in the sequence. The residue type is selected via the 'residue' parameter (one of the 20 standard one-letter codes); call once per residue of interest. | fraction | - | `sequence` | ProtGauge |
+| `developability.cysteine_count` | Number of cysteine residues in the sequence | count | - | `sequence` | ProtGauge |
+| `developability.cysteine_fraction` | Fraction of residues that are cysteine | fraction | - | `sequence` | ProtGauge |
+| `developability.cysteine_missing_sg_count` | Number of cysteine residues with no resolved SG atom in the input structure (bonding state unknown, not counted as unpaired) | count | - | `structure` | ProtGauge |
+| `developability.deamidation_motif_count` | Count of N-G / N-S deamidation-prone dipeptide motifs | count | lower is better | `sequence` | Robinson & Robinson (2001), PNAS 98:4367-4372 |
+| `developability.disulfide_count` | Number of disulfide bonds detected via SG-SG distance (<= 2.5 A) with one-to-one assignment | count | - | `structure` | ProtGauge (distance-based matching, scipy.optimize.linear_sum_assignment) |
+| `developability.fraction_negative` | Fraction of acidic residues (D, E) | - | - | `sequence` | PXDesignBench (Apache-2.0) |
+| `developability.fraction_positive` | Fraction of basic residues (K, R) | - | - | `sequence` | PXDesignBench (Apache-2.0) |
+| `developability.gravy` | GRAVY hydrophobicity score (Kyte & Doolittle) | - | lower is better | `sequence` | Biopython ProtParam / FoldMetrics |
+| `developability.hydrophobic_fraction` | Fraction of residues classified hydrophobic under the Kyte & Doolittle (1982) scale (score > 0: A,C,F,I,L,M,V,W) | fraction | - | `sequence` | Kyte & Doolittle (1982), J Mol Biol 157:105-132 |
+| `developability.largest_hydrophobic_patch_area` | Summed side-chain SASA (A^2) of the largest connected cluster of exposed hydrophobic residues. Heuristic, NOT a SAP computation. | A^2 | lower is better | `structure` | ProtGauge heuristic (connected-components on exposed-hydrophobic residue graph) |
+| `developability.low_complexity_fraction` | Fraction of residues falling inside a local low-complexity window: a sliding window of size 12 (default) whose Shannon entropy is below 2.0 bits (default). This is an explicit entropy-window heuristic inspired by Wootton & Federhen (1993) SEG, NOT a reimplementation of SEG itself. | fraction | lower is better | `sequence` | Wootton & Federhen (1993) Comput Chem 17:149-163 (entropy-window heuristic, not SEG itself) |
+| `developability.molar_extinction` | Molar extinction coefficient at 280 nm (reduced cysteines) | M^-1 cm^-1 | - | `sequence` | Biopython ProtParam / PXDesignBench |
+| `developability.n_glycosylation_site_count` | Count of N-X-[S/T] (X != P) N-linked glycosylation sequons | count | - | `sequence` | Gavel & von Heijne (1990), Protein Eng 3:433-442 |
+| `developability.net_charge` | Estimated net charge at pH 7 (D/E = -1, K/r = +1, H = +0.1) | e | - | `sequence` | PXDesignBench (Apache-2.0) |
+| `developability.net_charge_ph` | Net charge at a configurable pH using Biopython's Henderson-Hasselbalch pKa model (Bjellqvist scale) | e | - | `sequence` | Biopython ProtParam.charge_at_pH (Bjellqvist et al. pKa set) |
+| `developability.oxidation_prone_residue_count` | Count of methionine (M) and tryptophan (W) residues (oxidation-susceptible) | count | lower is better | `sequence` | Manning et al. (2010), Pharm Res 27:544-575 |
+| `developability.sasa_charged` | Total SASA contributed by charged residues (R,K,H,D,E) | A^2 | - | `structure` | ProtGauge (Biopython ShrakeRupley + residue classification) |
+| `developability.sasa_nonpolar` | Total SASA contributed by nonpolar residues (A,V,L,I,M,F,W,P,G,C) | A^2 | - | `structure` | ProtGauge (Biopython ShrakeRupley + residue classification) |
+| `developability.sasa_nonpolar_fraction` | Fraction of total SASA contributed by nonpolar residues | fraction | lower is better | `structure` | ProtGauge (Biopython ShrakeRupley + residue classification) |
+| `developability.sasa_polar` | Total SASA contributed by polar uncharged residues (S,T,N,Q,Y) | A^2 | - | `structure` | ProtGauge (Biopython ShrakeRupley + residue classification) |
+| `developability.sasa_total` | Total solvent-accessible surface area of the structure | A^2 | - | `structure` | Biopython Bio.PDB.SASA.ShrakeRupley (probe_radius=1.4, n_points=200) |
+| `developability.sequence_entropy` | Shannon entropy (bits) of the 20-residue amino-acid composition | bits | - | `sequence` | Shannon (1948); standard composition-entropy definition |
+| `developability.surface_hydrophobic_patch_count` | Number of connected clusters of exposed hydrophobic residues (relative sidechain SASA > 0.25, Cα-Cα adjacency <= 8 A). Heuristic patch detector, NOT a SAP computation. | count | lower is better | `structure` | ProtGauge heuristic (connected-components on exposed-hydrophobic residue graph) |
+| `developability.unpaired_cysteine_count` | Number of cysteines with a resolved SG atom that are NOT matched into a disulfide bond. Excludes cysteines with a missing SG atom (unknown bonding state, tracked separately). | count | - | `structure` | ProtGauge (distance-based matching, scipy.optimize.linear_sum_assignment) |
 
 ---
 
-#### interface.packing_density
+## diversity
 
-**Category**: Interface / Geometry  
-**Version**: v1.1.0 (Fixed)  
-**Type**: float  
-**Unit**: atoms / Ų  
-**Direction**: ↑ higher_better  
-**Range**: 0–1.5  
+10 metrics.
 
-**Definition**:  
-Number of atoms per unit interface area. Reflects how tightly packed the interface is. Higher values indicate efficient use of interface area.
-
-**Input Requirements**:
-- `ctx.structure` (atomic coordinates and van der Waals radii)
-- Interface geometry (bsa, contact residues)
-
-**Calculation Formula**:
-```
-packing_density = n_interface_atoms / interface_area
-# Typical range: 0.4–1.2 atoms/Ų
-```
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["interface.packing_density"])
-print(f"Packing density: {results['interface.packing_density']:.2f}")
-# > 0.70 for protein-protein is excellent
-# > 0.40 for protein-NA is acceptable
-```
-
-**Related Metrics**: `interface.bsa`, `structure.sasa_total`, `developability.packing_density`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `diversity.cluster_coverage` | Number of distinct sequence clusters in ensemble | count | higher is better | `sequence` | Scaffold-Lab / Clustering-based diversity |
+| `diversity.mean_pairwise_identity` | Mean pairwise sequence identity across all designs in an ensemble. Requires ctx.properties['diversity.sequences'] as list[str]. | - | lower is better | `sequence` | Scaffold-Lab (MIT) |
+| `diversity.pae_distribution` | PAE value distribution statistics: mean, std, percentiles, min, max | - | - | `confidence` | ProtGauge / Confidence distribution |
+| `diversity.pairwise_sequence_diversity` | Mean pairwise sequence diversity (1 - identity) across ensemble | - | higher is better | `sequence` | Scaffold-Lab / Standard practice |
+| `diversity.pairwise_structure_diversity` | Mean pairwise Cα RMSD across ensemble | A | higher is better | `structure` | Scaffold-Lab / Standard practice |
+| `diversity.plddt_distribution` | pLDDT value distribution statistics and high-confidence fraction (>70) | - | - | `confidence` | ProtGauge / Confidence distribution |
+| `diversity.sequence_entropy` | Mean per-position Shannon entropy across a sequence ensemble. Requires ctx.properties['diversity.sequences'] as list[str]. | bits | higher is better | `sequence` | Scaffold-Lab (MIT) |
+| `diversity.sequence_entropy_per_position` | Shannon entropy of amino acid distribution at each position in multiple sequence alignment | bits | - | `sequence` | ProtGauge / MSA analysis |
+| `diversity.structural_rmsd_distribution` | Structural diversity: mean, std, max pairwise Cα RMSD across ensemble of models | Å | lower is better | `structure` | ProtGauge / Ensemble diversity |
+| `diversity.unique_sequences` | Number of unique sequences in ensemble. Requires ctx.properties['diversity.sequences'] as list[str]. | count | higher is better | `sequence` | Scaffold-Lab (MIT) |
 
 ---
 
-### Structure Metrics (New)
+## interface
 
-#### structure.ramachandran_outlier_fraction
+12 metrics.
 
-**Category**: Structure / Validation  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: Fraction (0–1)  
-**Direction**: ↓ lower_better  
-**Range**: 0–1  
-
-**Definition**:  
-Fraction of residues whose phi/psi dihedral angles fall outside the allowed Ramachandran regions. High values indicate problematic geometry. Source: MolProbity.
-
-**Input Requirements**:
-- `ctx.structure` (PDB structure with backbone atoms N, CA, C)
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["structure.ramachandran_outlier_fraction"])
-if results["structure.ramachandran_outlier_fraction"] > 0.05:
-    print(f"⚠ High Rama outliers: {results['structure.ramachandran_outlier_fraction']*100:.1f}%")
-```
-
-**Thresholds**:
-- < 2%: Excellent (expected for AF-predicted structures)
-- 2–5%: Good
-- > 5%: Needs refinement
-
-**Reference**: MolProbity (Chen et al., 2010)  
-**Related Metrics**: `structure.clashscore`, `structure.lddt`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `interface.bsa` | Buried surface area at the protein-protein interface | Å² | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge (Biopython ShrakeRupley) |
+| `interface.fnat` | Fraction of native interface contacts preserved | fraction | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | ProtGauge (adapted from structure.dockq) |
+| `interface.hbond_count` | Number of hydrogen bonds at the protein-protein interface | count | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge (geometric H-bond detection) |
+| `interface.hotspot_fraction` | Fraction of interface residues predicted as hotspots | fraction | higher is better | `structure`, `binder_chains`, `target_chains` | BoltzGen / Heuristic (aromatic + charged at interface) |
+| `interface.hydrophobic_contact_count` | Number of inter-chain hydrophobic residue-pair C-C contacts (<= 4.5 A) | count | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge / Standard structural biology |
+| `interface.irmsd` | Interface RMSD: Cα RMSD of interface residues only | Å | lower is better | `structure`, `reference`, `binder_chains`, `target_chains` | ProtGauge (adapted from structure.dockq) |
+| `interface.lddt` | Local Distance Difference Test (lDDT) on interface residues | - | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | ProtGauge (Mariani et al. 2013 Bioinformatics) |
+| `interface.lrmsd` | Ligand RMSD: Cα RMSD of binder/ligand chain after superposing receptor/target | Å | lower is better | `structure`, `reference`, `binder_chains`, `target_chains` | ProtGauge (adapted from structure.dockq) |
+| `interface.n_contacts` | Number of Cα–Cα contacts across the interface (≤ 8 Å) | count | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge |
+| `interface.packing_density` | Interface packing density (atoms per volume) | atoms/Å³ | higher is better | `structure`, `binder_chains`, `target_chains` | BoltzGen / Standard structural biology |
+| `interface.salt_bridge_count` | Number of inter-chain salt bridges (charged sidechain pairs <= 4.0 A) | count | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge / Barlow & Thornton 1983 (JMB 168:867-885) |
+| `interface.shape_complementarity` | Shape complementarity (Sc) at protein-protein interface via surface normals | - | higher is better | `structure`, `binder_chains`, `target_chains` | BoltzGen / Lawrence & Colman 1993 (10.1006/jmbi.1993.1648) |
 
 ---
 
-#### structure.clashscore
+## ligand
 
-**Category**: Structure / Validation  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: Clashes per 1000 atoms  
-**Direction**: ↓ lower_better  
-**Range**: 0–50+  
+16 metrics.
 
-**Definition**:  
-Number of steric clashes (van der Waals overlaps) per 1000 atoms. Source: MolProbity. Indicates structural strain.
-
-**Input Requirements**:
-- `ctx.structure` (atomic coordinates with vdW radii)
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["structure.clashscore"])
-if results["structure.clashscore"] > 10:
-    print("⚠ High steric strain; redesign recommended")
-```
-
-**Thresholds**:
-- < 5: Excellent (crystal structure quality)
-- 5–10: Good (AlphaFold typical)
-- 10–20: Acceptable but needs refinement
-- > 20: Poor; redesign
-
-**Reference**: MolProbity  
-**Related Metrics**: `structure.ramachandran_outlier_fraction`, `structure.lddt`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `ligand.cation_pi_count` | Number of cation-π interactions | count | higher is better | `structure`, `ligand` | ProLIF / geometric criteria |
+| `ligand.clash_count` | Number of steric clashes between ligand and protein | count | lower is better | `ligand`, `structure` | ProtGauge |
+| `ligand.contact_residue_count` | Number of protein residues contacting ligand | count | higher is better | `ligand`, `structure` | ProtGauge |
+| `ligand.halogen_bond_count` | Number of halogen bonds (C-X···Y interactions) | count | higher is better | `structure`, `ligand` | ProLIF / RDKit-based detection |
+| `ligand.hbond_count` | Number of hydrogen bonds between ligand and protein | count | higher is better | `structure`, `ligand` | ProLIF / Bouysset & Fiorucci 2021 (10.1186/s13321-021-00548-6) |
+| `ligand.hydrophobic_contacts` | Number of hydrophobic contacts between ligand and protein | count | higher is better | `structure`, `ligand` | ProLIF / Bouysset & Fiorucci 2021 (10.1186/s13321-021-00548-6) |
+| `ligand.interaction_fingerprint` | ProLIF interaction fingerprint (binary vector) | - | - | `structure`, `ligand` | ProLIF / Bouysset & Fiorucci 2021 (10.1186/s13321-021-00548-6) |
+| `ligand.ionic_interactions` | Number of ionic/salt bridge interactions | count | higher is better | `structure`, `ligand` | ProLIF / Bouysset & Fiorucci 2021 (10.1186/s13321-021-00548-6) |
+| `ligand.lddt_pli` | Protein-ligand lDDT (local distance difference test) | - | higher is better | `ligand`, `reference` | ProtGauge / lDDT inspired |
+| `ligand.pb_check_count` | Number of PoseBusters checks that pass | count | higher is better | `ligand` | PoseBusters (BSD-3-Clause, github.com/maabuu/posebusters) |
+| `ligand.pb_valid` | PoseBusters overall validity (all checks pass) | bool | higher is better | `ligand` | PoseBusters (BSD-3-Clause, github.com/maabuu/posebusters) |
+| `ligand.pi_stacking` | Number of π-π stacking interactions | count | higher is better | `structure`, `ligand` | ProLIF / Bouysset & Fiorucci 2021 (10.1186/s13321-021-00548-6) |
+| `ligand.pocket_rmsd` | Ligand RMSD after pocket superposition | A | lower is better | `ligand`, `reference` | PXMeter / ProtGauge |
+| `ligand.pocket_volume` | Binding pocket volume (geometric estimate) | Ų | higher is better | `ligand`, `structure` | ProtGauge / geometric calculation |
+| `ligand.posebusters_details` | Detailed PoseBusters check results | - | - | `ligand` | PoseBusters (BSD-3-Clause, github.com/maabuu/posebusters) |
+| `ligand.rmsd` | Ligand RMSD after protein CA alignment | Å | lower is better | `ligand`, `reference` | ProtGauge / PXMeter |
 
 ---
 
-### Developability Metrics (New)
+## metal
 
-#### developability.sap
+4 metrics.
 
-**Category**: Developability / Aggregation  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: None (empirical score)  
-**Direction**: ↓ lower_better  
-**Range**: -50 to +50 (typically 0–10)  
-
-**Definition**:  
-Spatial aggregation propensity score. Integrates surface hydrophobicity and charge distribution to predict aggregation risk. Based on Rosetta energy function.
-
-**Input Requirements**:
-- `ctx.structure` (3D coordinates)
-- Amino acid types
-
-**Calculation Formula**:
-```
-sap = Σ (hydrophobic_exposure × surface_patch_area)
-# Positive values → aggregation risk
-# Negative values → soluble
-```
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["developability.sap"])
-if results["developability.sap"] > 1.0:
-    print("⚠ High aggregation propensity; consider surface mutations")
-```
-
-**Thresholds**:
-- < 0: Excellent (very soluble)
-- 0–1: Good
-- 1–2: Moderate risk (OK for expression screening)
-- > 2: High risk
-
-**Reference**: Rosetta energy function; ProtGauge implements Rosetta SAP  
-**Related Metrics**: `developability.surface_hydrophobic_patch_count`, `developability.low_complexity_fraction`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `metal.coordination_number` | Number of protein atoms within coordination distance of each metal ion | count | - | `structure` | FoldMetrics / RFdiffusion2 functional-atom analysis |
+| `metal.coordination_rmsd` | RMSD of metal coordination shell vs reference structure | Å | lower is better | `structure`, `reference` | FoldMetrics / RFdiffusion2 functional-atom analysis |
+| `metal.geometry_score` | Match score (0-1) of metal coordination geometry vs ideal | - | higher is better | `structure` | CheckMyMetal / PDB validation |
+| `metal.geometry_type` | Classification of metal coordination geometry (tetrahedral, octahedral, etc.) | - | - | `structure` | CheckMyMetal / PDB validation |
 
 ---
 
-#### developability.unpaired_cysteine_count
+## motif
 
-**Category**: Developability / Chemistry  
-**Version**: v1.1.0  
-**Type**: integer  
-**Unit**: Count (0–20+)  
-**Direction**: ↓ lower_better  
-**Range**: 0–50  
+8 metrics.
 
-**Definition**:  
-Number of cysteine residues not involved in disulfide bonds. Free cysteines can oxidize, dimerize, or form unwanted disulfides in vivo and reduce expression/stability.
-
-**Input Requirements**:
-- `ctx.structure` (atomic coordinates, including SG atoms)
-- Disulfide detection (automated or specified)
-
-**Calculation Formula**:
-```
-unpaired_cysteines = cysteine_count - 2 * disulfide_bond_count
-```
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["developability.unpaired_cysteine_count"])
-if results["developability.unpaired_cysteine_count"] > 2:
-    print(f"⚠ {results['developability.unpaired_cysteine_count']} free cysteines; consider mutation to Ala or Ser")
-```
-
-**Thresholds**:
-- 0: Ideal
-- 1: Acceptable
-- 2: Borderline (expression may be reduced)
-- > 2: Consider redesign
-
-**Related Metrics**: `developability.disulfide_count`, `developability.disulfide_pair_list`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `motif.chi_deviation` | Mean Absolute Deviation of chi/omega dihedral angles between scaffolded motif and reference motif | ° | lower is better | `structure`, `reference`, `motif` | Scaffold-Lab (MIT) / Dihedral analysis |
+| `motif.consensus_fingerprint` | Motif interaction fingerprint consensus: coverage of interaction types (hbond, hydrophobic, etc.) by design | - | higher is better | `structure`, `reference`, `motif` | Scaffold-Lab (MIT) / Fingerprint analysis |
+| `motif.contact_geometry` | Motif-ligand contact geometry quality: match between predicted and reference contact distances/angles (0-1) | - | higher is better | `structure`, `reference`, `motif` | Scaffold-Lab (MIT) / Contact geometry |
+| `motif.heavyatom_rmsd` | All-heavy-atom RMSD of motif residues vs reference | Å | lower is better | `structure`, `reference`, `motif` | Scaffold-Lab (MIT) |
+| `motif.motif_lddt` | Local distance difference test for motif region | - | higher is better | `structure`, `reference`, `motif` | Scaffold-Lab / Standard LDDT |
+| `motif.motif_rmsd` | Cα RMSD of functional motif after superposition | A | lower is better | `structure`, `reference`, `motif` | Scaffold-Lab / MotifBench |
+| `motif.rmsd` | Backbone RMSD of scaffolded motif residues vs reference motif. Requires ctx.motif.residue_ids as list of (chain, resseq) tuples. | Å | lower is better | `structure`, `reference`, `motif` | Scaffold-Lab (MIT) / MotifBench |
+| `motif.success_rate` | Fraction of samples with motif RMSD below threshold (default 1.0 Å) | - | higher is better | `structure`, `reference`, `motif` | Scaffold-Lab (MIT) |
 
 ---
 
-#### developability.cavity_volume
+## novelty
 
-**Category**: Developability / Structure  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: Ų (Angstrom³)  
-**Direction**: ↓ lower_better  
-**Range**: 0–1000  
+7 metrics.
 
-**Definition**:  
-Volume of the largest internal cavity in the protein core. Large cavities can destabilize the fold, trap water, or promote aggregation.
-
-**Input Requirements**:
-- `ctx.structure` (3D atomic coordinates)
-- Van der Waals radii
-
-**Calculation Formula**:
-```
-cavity_volume = volume of largest connected void within protein VdW surface
-```
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["developability.cavity_volume"])
-if results["developability.cavity_volume"] > 200:
-    print("⚠ Large internal cavity; may reduce stability")
-```
-
-**Thresholds**:
-- < 50: Ideal
-- 50–150: Acceptable (typical for well-packed proteins)
-- 150–250: Borderline (consider packing optimization)
-- > 250: Likely unstable
-
-**Related Metrics**: `developability.packing_density`, `structure.clashscore`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `novelty.combined_novelty` | Combined sequence and structure novelty (geometric mean) | - | higher is better | `sequence`, `structure` | ProtGauge / Combined novelty assessment |
+| `novelty.fold_novelty_score` | Fold novelty: 1 - (structural similarity to known folds); higher = more novel | - | higher is better | `sequence` | ProtGauge / Structural novelty |
+| `novelty.is_novel` | 1.0 if max PDB identity < threshold (default 0.3), else 0.0 | bool | higher is better | `sequence` | PXDesignBench (Apache-2.0) |
+| `novelty.max_identity_to_pdb` | Maximum sequence identity to any sequence in the PDB (via MMseqs2). Requires ctx.properties['novelty.db_path'] pointing to an MMseqs2 PDB database. | - | lower is better | `sequence` | PXDesignBench (Apache-2.0) / MMseqs2 |
+| `novelty.sequence_identity_to_pdb` | Maximum sequence identity to any sequence in reference database (lower = more novel) | - | lower is better | `sequence` | ProtGauge / Sequence novelty |
+| `novelty.sequence_novelty` | Sequence novelty: 1 - max BLAST identity to known proteins | - | higher is better | `sequence` | ProtGauge / BLAST-based novelty |
+| `novelty.structure_novelty` | Structure novelty: 1 - max TM-score to PDB structures | - | higher is better | `structure` | ProtGauge / TM-align based novelty |
 
 ---
 
-### Ligand Metrics (New)
+## nucleic_acid
 
-#### ligand.rmsd
+8 metrics.
 
-**Category**: Ligand / Pose  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: Å (Angstroms)  
-**Direction**: ↓ lower_better  
-**Range**: 0–10  
-
-**Definition**:  
-Heavy-atom RMSD of ligand to reference pose. Standard metric for docking accuracy validation.
-
-**Input Requirements**:
-- `ctx.ligand` (RDKit Mol with 3D coordinates)
-- `ctx.reference` (reference structure with reference ligand)
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["ligand.rmsd"])
-if results["ligand.rmsd"] < 2.0:
-    print("✓ Excellent pose prediction")
-```
-
-**Thresholds**:
-- < 1.5 Å: Excellent
-- 1.5–2.5 Å: Good
-- 2.5–3.5 Å: Acceptable
-- > 3.5 Å: Poor
-
-**Reference**: RMSD (all-heavy-atom)  
-**Related Metrics**: `ligand.lddt_pli`, `ligand.pb_valid`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `nucleic_acid.backbone_rmsd` | Phosphate-backbone RMSD of nucleic-acid chains vs reference | Å | lower is better | `structure`, `reference` | PXMeter (Apache-2.0) |
+| `nucleic_acid.base_pairing_fraction` | Fraction of standard Watson-Crick base pairs (A-T/U, G-C) in double-stranded nucleic acid | - | higher is better | `structure` | PXMeter (Apache-2.0) / Base pairing |
+| `nucleic_acid.has_nucleic_chains` | Whether the structure contains nucleic-acid chains (>= 80% NA residues) | bool | - | `structure` | PXMeter (Apache-2.0) |
+| `nucleic_acid.major_groove_width` | Estimated major groove width (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / Groove analysis |
+| `nucleic_acid.minor_groove_width` | Estimated minor groove width (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / Groove analysis |
+| `nucleic_acid.rise` | Helical rise per base pair step (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |
+| `nucleic_acid.slide` | Lateral base step slide displacement perpendicular to helix axis (Å) | Å | lower is better | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |
+| `nucleic_acid.twist` | Helical twist angle (degrees per base pair) | ° | - | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |
 
 ---
 
-#### ligand.lddt_pli
+## sequence
 
-**Category**: Ligand / Interface  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: 0–100 (lDDT score)  
-**Direction**: ↑ higher_better  
-**Range**: 0–100  
+11 metrics.
 
-**Definition**:  
-Local Distance Difference Test (lDDT) restricted to protein-ligand interface. Measures how well local contact geometry is preserved vs. reference.
-
-**Input Requirements**:
-- `ctx.structure`, `ctx.reference`
-- `ctx.ligand`, reference ligand
-- Interface definition (< 5 Å cutoff)
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["ligand.lddt_pli"])
-if results["ligand.lddt_pli"] > 80:
-    print("✓ Interface geometry well preserved")
-```
-
-**Related Metrics**: `ligand.rmsd`, `structure.lddt`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `sequence.aromaticity` | Fraction of aromatic residues (F, W, Y) | fraction | - | `sequence` | Biopython |
+| `sequence.blosum_similarity` | BLOSUM62-weighted sequence similarity score | score | higher is better | `sequence` | PXDesignBench / BLOSUM62 matrix |
+| `sequence.gravy` | Grand average of hydropathicity (GRAVY) | - | - | `sequence` | Biopython (Kyte & Doolittle 1982) |
+| `sequence.identity` | Pairwise sequence identity percentage | % | - | `sequence` | PXDesignBench / Standard practice |
+| `sequence.identity_to_reference` | Global sequence identity to reference (pairwise, unweighted) | fraction | higher is better | `sequence`, `reference` | Biopython |
+| `sequence.instability_index` | Guruprasad instability index (stability predictor) | - | lower is better | `sequence` | Biopython (Guruprasad et al. 1990) |
+| `sequence.isoelectric_point` | Isoelectric point (pI) | pH | - | `sequence` | Biopython |
+| `sequence.length` | Number of residues in the input sequence | count | - | `sequence` | ProtGauge |
+| `sequence.molar_extinction_coefficient` | Molar extinction coefficient (reduced, 280 nm) | M-1 cm-1 | - | `sequence` | Biopython |
+| `sequence.molecular_weight` | Protein molecular weight | Da | - | `sequence` | Biopython |
+| `sequence.recovery` | Sequence recovery: percentage of correctly designed residues | % | higher is better | `sequence` | PXDesignBench / Standard practice |
 
 ---
 
-#### ligand.posebusters_details
+## specificity
 
-**Category**: Ligand / Validation  
-**Version**: v1.1.0  
-**Type**: dict (mapping check_name → bool)  
-**Unit**: N/A  
-**Direction**: none  
-**Range**: N/A  
+7 metrics.
 
-**Definition**:  
-Dictionary of individual PoseBusters check results. PoseBusters is a docking quality filter assessing ligand geometry, strain, strain-to-distance ratio, and Lipinski compliance.
-
-**Input Requirements**:
-- `ctx.ligand` (RDKit Mol with 3D coords)
-- `ctx.structure` (protein structure)
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["ligand.posebusters_details"])
-details = results["ligand.posebusters_details"]
-print(f"Checks passed: {sum(details.values())}/{len(details)}")
-for check, passed in details.items():
-    status = "✓" if passed else "✗"
-    print(f"  {status} {check}")
-```
-
-**Reference**: PoseBusters (Buttenschoen et al., MIT License)  
-**Related Metrics**: `ligand.pb_valid`, `ligand.pb_check_count`
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `specificity.interface_gap` | Gap between best on-target and best off-target interface score | - | higher is better | `structure` | PXDesignBench (Apache-2.0) |
+| `specificity.off_target_binding_probability` | Predicted off-target binding probability for similar sequences based on sequence similarity and interface features | - | lower is better | `sequence` | ProtGauge / Selectivity prediction |
+| `specificity.off_target_score` | Off-target binding risk: max predicted affinity to non-targets | - | lower is better | `sequence` | ProtGauge / Multi-target docking/prediction |
+| `specificity.promiscuity_index` | Promiscuity index: number of significant off-target interactions | count | lower is better | `sequence` | ProtGauge / Promiscuity assessment |
+| `specificity.selectivity` | Selectivity score: on-target interface score minus the mean off-target interface score. Requires ctx.properties['specificity.off_targets'] as a list of EvaluationContext-like objects with interface scores. | - | higher is better | `structure` | PXDesignBench (Apache-2.0) |
+| `specificity.specificity_ratio` | Specificity ratio: target affinity / max off-target affinity | - | higher is better | `sequence` | ProtGauge / Binding selectivity assessment |
+| `specificity.target_selectivity_ratio` | Target selectivity ratio: target binding score / max(off-target binding scores) | - | higher is better | `sequence` | ProtGauge / Selectivity scoring |
 
 ---
 
-### Nucleic Acid Metrics
+## structure
 
-#### nucleic_acid.has_nucleic_chains
+23 metrics.
 
-**Category**: Nucleic Acid / Presence  
-**Version**: v1.1.0 (Fixed)  
-**Type**: bool  
-**Unit**: N/A  
-**Direction**: none  
-**Range**: {True, False}  
-
-**Definition**:  
-Boolean flag indicating whether the structure contains DNA/RNA chains. Used to filter out protein-only complexes.
-
-**Input Requirements**:
-- `ctx.structure` (Bio.PDB or gemmi structure with chain types)
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["nucleic_acid.has_nucleic_chains"])
-if results["nucleic_acid.has_nucleic_chains"]:
-    print("✓ Nucleic acid chains present")
-else:
-    print("✗ No DNA/RNA detected; skip NA-specific metrics")
-```
-
-**Related Metrics**: `nucleic_acid.backbone_rmsd`
-
----
-
-#### nucleic_acid.backbone_rmsd
-
-**Category**: Nucleic Acid / Structure  
-**Version**: v1.1.0  
-**Type**: float  
-**Unit**: Å  
-**Direction**: ↓ lower_better  
-**Range**: 0–10  
-
-**Definition**:  
-RMSD of nucleic acid phosphate backbone (P atoms) to reference structure. Indicates fidelity of predicted NA geometry.
-
-**Input Requirements**:
-- `ctx.structure` (NA chains with phosphate coords)
-- `ctx.reference` (reference NA structure)
-
-**Usage Example**:
-```python
-results = evaluator.evaluate(ctx, ["nucleic_acid.backbone_rmsd"])
-if results["nucleic_acid.backbone_rmsd"] < 1.0:
-    print("✓ NA backbone well-preserved")
-```
-
-**Thresholds**:
-- < 0.5 Å: Excellent
-- 0.5–1.5 Å: Good
-- 1.5–3.0 Å: Acceptable (B-form DNA is flexible)
-- > 3.0 Å: Poor
-
-**Related Metrics**: `nucleic_acid.has_nucleic_chains`, `structure.backbone_rmsd`
-
----
-
-## Metric Discovery Tools
-
-### Python API for Dynamic Discovery
-
-```python
-from protgauge.core.metrics import MetricRegistry
-
-registry = MetricRegistry()
-
-# Find metrics by category
-def find_metrics_by_category(category: str) -> list[MetricSpec]:
-    """Return all metrics in a category (e.g., 'confidence', 'structure')."""
-    return [m for m in registry.all_metrics() if m.category == category]
-
-# Find metrics by direction
-def find_metrics_by_direction(direction: str) -> list[MetricSpec]:
-    """Find metrics where higher/lower is better."""
-    return [m for m in registry.all_metrics() if m.direction == direction]
-
-# Example usage
-confidence_metrics = find_metrics_by_category("confidence")
-higher_is_better = find_metrics_by_direction("higher_better")
-confidence_quality_metrics = [m for m in confidence_metrics if m in higher_is_better]
-```
-
----
-
-## Preset Metric Combinations
-
-### Binder Design Preset
-
-```python
-PRESET_BINDER_DESIGN = [
-    # Confidence (8)
-    "confidence.binder_plddt",
-    "confidence.target_plddt",
-    "confidence.interface_plddt",
-    "confidence.pdockq2",
-    "confidence.ipsae2",
-    "confidence.ranking_confidence",
-    "confidence.iptm",
-    "confidence.plddt_variance_per_chain",
-    
-    # Interface (6)
-    "interface.bsa",
-    "interface.hbond_count",
-    "interface.shape_complementarity",
-    "interface.packing_density",
-    "interface.irmsd",
-    "interface.fnat",
-    
-    # Structure (5)
-    "structure.clashscore",
-    "structure.ramachandran_outlier_fraction",
-    "structure.sasa_total",
-    "structure.lddt",
-    "sequence.length",
-    
-    # Developability (3)
-    "developability.sap",
-    "developability.unpaired_cysteine_count",
-    "developability.cavity_volume",
-]
-```
-
-### Catalysis Preset
-
-```python
-PRESET_CATALYSIS = [
-    # Active site (4)
-    "catalysis.active_site_rmsd",
-    "catalysis.constraint_satisfaction",
-    "confidence.pocket_plddt",
-    "structure.lddt",
-    
-    # Confidence (3)
-    "confidence.binder_plddt",
-    "confidence.interface_plddt",
-    "confidence.ipsae2",
-    
-    # Design validation (3)
-    "sequence.recovery",
-    "designability.scrmsd",
-    "designability.sc_tm",
-    
-    # Structure quality (6)
-    "structure.clashscore",
-    "structure.ramachandran_outlier_fraction",
-    "structure.secondary_structure",
-    "structure.radius_of_gyration",
-    "developability.packing_density",
-    "developability.cavity_volume",
-]
-```
-
-### Ligand Docking Preset
-
-```python
-PRESET_LIGAND_DOCKING = [
-    # Pose quality (5)
-    "ligand.rmsd",
-    "ligand.lddt_pli",
-    "ligand.pocket_volume",
-    "ligand.pb_valid",
-    "ligand.pb_check_count",
-    
-    # Interactions (4)
-    "ligand.hbond_count",
-    "ligand.hydrophobic_contacts",
-    "ligand.pi_stacking",
-    "ligand.ionic_interactions",
-    
-    # Protein quality (3)
-    "structure.clashscore",
-    "confidence.pocket_plddt",
-    "structure.ramachandran_outlier_fraction",
-    
-    # Clash detection (2)
-    "ligand.clash_count",
-    "developability.cavity_volume",
-]
-```
-
-### Nucleic Acid–Protein Binding Preset
-
-```python
-PRESET_NUCLEIC_ACID_BINDING = [
-    # NA verification (2)
-    "nucleic_acid.has_nucleic_chains",
-    "nucleic_acid.backbone_rmsd",
-    
-    # Protein confidence (4)
-    "confidence.binder_plddt",
-    "confidence.interface_plddt",
-    "confidence.pdockq2",
-    "confidence.ipsae2",
-    
-    # Interface geometry (5)
-    "interface.bsa",
-    "interface.hbond_count",
-    "interface.shape_complementarity",
-    "interface.packing_density",
-    "interface.n_contacts",
-    
-    # Structure quality (6)
-    "structure.secondary_structure",
-    "structure.clashscore",
-    "structure.ramachandran_outlier_fraction",
-    "structure.lddt",
-    "structure.sasa_total",
-    "structure.helix_fraction",
-    
-    # Developability (3)
-    "developability.sap",
-    "developability.unpaired_cysteine_count",
-    "developability.cavity_volume",
-]
-```
-
----
-
-## Usage Examples
-
-### List all metrics
-```bash
-protgauge metrics list
-```
-
-### List metrics in a category
-```bash
-protgauge metrics list --category confidence
-```
-
-### Get detailed metric information
-```bash
-protgauge metrics info confidence.ranking_confidence
-```
-
-### Evaluate specific metrics
-```bash
-protgauge score predictions/ --metrics confidence.iptm,interface.bsa
-```
-
-### Use task preset
-```bash
-protgauge score predictions/ --preset protein_binder
-```
-
----
-
-## Metric Direction Symbols
-
-- ↑ **higher_better**: Higher values indicate better quality
-- ↓ **lower_better**: Lower values indicate better quality  
-- **none**: Metric is descriptive, no quality judgment
-
----
-
-## Sources & Attribution
-
-All metrics properly attribute their upstream sources:
-
-- **FoldMetrics**: BSD-3-Clause (Johnson et al.)
-- **PXMeter**: Apache-2.0 (PX Therapeutics)
-- **PXDesignBench**: Apache-2.0 (PX Therapeutics)
-- **Scaffold-Lab**: MIT
-- **BoltzGen**: MIT (Joshi et al.)
-- **ProLIF**: Apache-2.0 (Bouysset & Fiorucci)
-- **PoseBusters**: MIT (Buttenschoen et al.)
-- **RFdiffusion2**: BSD-3-Clause (Watson et al.)
-- **Standard algorithms**: Published literature citations
-
-Each metric's `source` field records the upstream tool it was ported from; those algorithms retain their original licenses.
-
----
-
-**Last updated**: 2026-12-01  
-**ProtGauge version**: 1.1.0  
-**Total metrics**: 144
+| Metric | Description | Unit | Direction | Requires | Source |
+|---|---|---|---|---|---|
+| `structure.backbone_rmsd` | Backbone RMSD (N,CA,C,O) after superposition | A | lower is better | `structure`, `reference` | PXMeter / ProtGauge |
+| `structure.calpha_rmsd` | Cα RMSD after superposition | A | lower is better | `structure`, `reference` | PXMeter / ProtGauge |
+| `structure.chain_break_count` | Number of consecutive intra-chain CA-CA distances exceeding max_ca_dist (4.2 A) | count | lower is better | `structure` | ProtGauge / Standard geometry validation |
+| `structure.clashscore` | Normalized van der Waals clash score per 1000 atoms (MolProbity-inspired) | clashes/1000 atoms | lower is better | `structure` | MolProbity |
+| `structure.contact_order` | Relative contact order (Plaxco et al. 1998) for protein backbone fold topology | fraction | - | `structure` | Plaxco, Simons & Baker 1998 (JMB 277:985-994) |
+| `structure.dockq` | DockQ combined docking quality score (Fnat, iRMSD, receptor-aligned LRMSD) | - | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | PXMeter / Bjerrum & Bhardwaj 2017 (10.1371/journal.pone.0161879) |
+| `structure.fnat` | Fraction of native contacts preserved (DockQ component) | fraction | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | PXMeter / Bjerrum & Bhardwaj 2017 |
+| `structure.gdt_1a` | Percentage of Cα atoms within 1Å of reference | % | higher is better | `structure`, `reference` | PXMeter / CASP evaluation |
+| `structure.gdt_ha` | GDT-HA: Global Distance Test High Accuracy (avg over 0.5,1,2,4Å) | % | higher is better | `structure`, `reference` | PXMeter / CASP evaluation |
+| `structure.gdt_ts` | GDT-TS: Global Distance Test Total Score (avg over 1,2,4,8Å) | % | higher is better | `structure`, `reference` | PXMeter / CASP evaluation (Zemla 2003, 10.1093/nar/gkg571) |
+| `structure.heavyatom_rmsd` | All heavy-atom RMSD after superposition | A | lower is better | `structure`, `reference` | PXMeter / ProtGauge |
+| `structure.helix_fraction` | Fraction of residues in α-helix | fraction | - | `structure` | ProtGauge (phi/psi Ramachandran assignment via Biopython) |
+| `structure.lddt` | Global lDDT (Cα) vs reference | - | higher is better | `structure`, `reference` | PXMeter / OpenStructure (Mariani et al. 2013) |
+| `structure.lddt_per_residue` | Per-residue lDDT (Cα) vs reference | - | higher is better | `structure`, `reference` | PXMeter / OpenStructure (Mariani et al. 2013) |
+| `structure.loop_fraction` | Fraction of residues in loop / coil | fraction | - | `structure` | ProtGauge (phi/psi Ramachandran assignment via Biopython) |
+| `structure.radius_of_gyration` | Radius of gyration: measure of protein compactness | Å | lower is better | `structure` | ProtGauge |
+| `structure.ramachandran_favored_fraction` | Fraction of residues in favored Ramachandran regions | fraction | higher is better | `structure` | MolProbity / Lovell et al. 2003 |
+| `structure.ramachandran_outlier_fraction` | Fraction of residues outside favored/allowed Ramachandran regions | fraction | lower is better | `structure` | MolProbity / Lovell et al. 2003 |
+| `structure.sasa_per_residue` | Per-residue solvent-accessible surface area | Å² | higher is better | `structure` | Biopython Bio.PDB.SASA.ShrakeRupley |
+| `structure.sasa_total` | Total solvent-accessible surface area | Å² | higher is better | `structure` | Biopython Bio.PDB.SASA.ShrakeRupley |
+| `structure.secondary_structure` | Per-residue secondary structure code (0=loop, 1=helix, 2=sheet); use assign_secondary_structure() for the H/E/L string | code | - | `structure` | ProtGauge (phi/psi Ramachandran assignment via Biopython) |
+| `structure.sheet_fraction` | Fraction of residues in β-sheet | fraction | - | `structure` | ProtGauge (phi/psi Ramachandran assignment via Biopython) |
+| `structure.tm_score` | TM-score of predicted model vs reference | - | higher is better | `structure`, `reference` | PXMeter / Zhang & Skolnick 2004 |

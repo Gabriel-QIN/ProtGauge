@@ -1,6 +1,6 @@
 # Metrics Reference
 
-ProtGauge registers **169 metrics** across **15 categories**.
+ProtGauge registers **177 metrics** across **15 categories**.
 
 > This page is generated from the live registry by `python tools/build_wiki.py`. To see what is registered in your own installation, run `protgauge metrics list`.
 
@@ -11,10 +11,10 @@ ProtGauge registers **169 metrics** across **15 categories**.
 | [`catalysis`](#catalysis) | 8 |
 | [`confidence`](#confidence) | 30 |
 | [`consensus`](#consensus) | 3 |
-| [`designability`](#designability) | 2 |
+| [`designability`](#designability) | 5 |
 | [`developability`](#developability) | 25 |
 | [`diversity`](#diversity) | 10 |
-| [`interface`](#interface) | 10 |
+| [`interface`](#interface) | 12 |
 | [`ligand`](#ligand) | 16 |
 | [`metal`](#metal) | 4 |
 | [`motif`](#motif) | 8 |
@@ -22,8 +22,8 @@ ProtGauge registers **169 metrics** across **15 categories**.
 | [`nucleic_acid`](#nucleic-acid) | 8 |
 | [`sequence`](#sequence) | 11 |
 | [`specificity`](#specificity) | 7 |
-| [`structure`](#structure) | 20 |
-| **Total** | **169** |
+| [`structure`](#structure) | 23 |
+| **Total** | **177** |
 
 ## Reading the tables
 
@@ -103,10 +103,13 @@ ProtGauge registers **169 metrics** across **15 categories**.
 
 ## designability
 
-2 metrics.
+5 metrics.
 
 | Metric | Description | Unit | Direction | Requires | Source |
 |---|---|---|---|---|---|
+| `designability.designable` | Binary designability flag: 1.0 if scRMSD <= threshold (default 2.0 A) and (if confidence provided) mean pLDDT >= 70.0, else 0.0 | bool | higher is better | `structure`, `reference` | RFdiffusion / PXDesignBench |
+| `designability.sc_pae` | Mean self-consistency PAE of the refolded structure | A | lower is better | `confidence` | ProtGauge / RFdiffusion |
+| `designability.sc_plddt` | Mean self-consistency pLDDT of the refolded structure (0-100 scale) | pLDDT | higher is better | `confidence` | ProtGauge / RFdiffusion |
 | `designability.sc_tm` | Self-consistency TM-score (predicted vs design backbone) | - | higher is better | `structure`, `reference` | PXDesignBench / Scaffold-Lab |
 | `designability.scrmsd` | Self-consistency RMSD (predicted vs design backbone) | A | lower is better | `structure`, `reference` | PXDesignBench / Scaffold-Lab |
 
@@ -167,7 +170,7 @@ ProtGauge registers **169 metrics** across **15 categories**.
 
 ## interface
 
-10 metrics.
+12 metrics.
 
 | Metric | Description | Unit | Direction | Requires | Source |
 |---|---|---|---|---|---|
@@ -175,12 +178,14 @@ ProtGauge registers **169 metrics** across **15 categories**.
 | `interface.fnat` | Fraction of native interface contacts preserved | fraction | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | ProtGauge (adapted from structure.dockq) |
 | `interface.hbond_count` | Number of hydrogen bonds at the protein-protein interface | count | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge (geometric H-bond detection) |
 | `interface.hotspot_fraction` | Fraction of interface residues predicted as hotspots | fraction | higher is better | `structure`, `binder_chains`, `target_chains` | BoltzGen / Heuristic (aromatic + charged at interface) |
+| `interface.hydrophobic_contact_count` | Number of inter-chain hydrophobic residue-pair C-C contacts (<= 4.5 A) | count | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge / Standard structural biology |
 | `interface.irmsd` | Interface RMSD: Cα RMSD of interface residues only | Å | lower is better | `structure`, `reference`, `binder_chains`, `target_chains` | ProtGauge (adapted from structure.dockq) |
 | `interface.lddt` | Local Distance Difference Test (lDDT) on interface residues | - | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | ProtGauge (Mariani et al. 2013 Bioinformatics) |
-| `interface.lrmsd` | Ligand RMSD: Cα RMSD of target/ligand chain after alignment | Å | lower is better | `structure`, `reference`, `target_chains` | ProtGauge (adapted from structure.dockq) |
+| `interface.lrmsd` | Ligand RMSD: Cα RMSD of binder/ligand chain after superposing receptor/target | Å | lower is better | `structure`, `reference`, `binder_chains`, `target_chains` | ProtGauge (adapted from structure.dockq) |
 | `interface.n_contacts` | Number of Cα–Cα contacts across the interface (≤ 8 Å) | count | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge |
 | `interface.packing_density` | Interface packing density (atoms per volume) | atoms/Å³ | higher is better | `structure`, `binder_chains`, `target_chains` | BoltzGen / Standard structural biology |
-| `interface.shape_complementarity` | Shape complementarity (Sc) at protein-protein interface | - | higher is better | `structure`, `binder_chains`, `target_chains` | BoltzGen / Lawrence & Colman 1993 (10.1006/jmbi.1993.1648) |
+| `interface.salt_bridge_count` | Number of inter-chain salt bridges (charged sidechain pairs <= 4.0 A) | count | higher is better | `structure`, `binder_chains`, `target_chains` | ProtGauge / Barlow & Thornton 1983 (JMB 168:867-885) |
+| `interface.shape_complementarity` | Shape complementarity (Sc) at protein-protein interface via surface normals | - | higher is better | `structure`, `binder_chains`, `target_chains` | BoltzGen / Lawrence & Colman 1993 (10.1006/jmbi.1993.1648) |
 
 ---
 
@@ -266,9 +271,9 @@ ProtGauge registers **169 metrics** across **15 categories**.
 | `nucleic_acid.has_nucleic_chains` | Whether the structure contains nucleic-acid chains (>= 80% NA residues) | bool | - | `structure` | PXMeter (Apache-2.0) |
 | `nucleic_acid.major_groove_width` | Estimated major groove width (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / Groove analysis |
 | `nucleic_acid.minor_groove_width` | Estimated minor groove width (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / Groove analysis |
-| `nucleic_acid.rise` | Helical rise per base pair (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / Helical geometry |
-| `nucleic_acid.slide` | Lateral sliding distance between base pairs (Å) | Å | lower is better | `structure` | PXMeter (Apache-2.0) / Helical geometry |
-| `nucleic_acid.twist` | Helical twist angle (degrees per base pair) | ° | - | `structure` | PXMeter (Apache-2.0) / Helical geometry |
+| `nucleic_acid.rise` | Helical rise per base pair step (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |
+| `nucleic_acid.slide` | Lateral base step slide displacement perpendicular to helix axis (Å) | Å | lower is better | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |
+| `nucleic_acid.twist` | Helical twist angle (degrees per base pair) | ° | - | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |
 
 ---
 
@@ -310,14 +315,16 @@ ProtGauge registers **169 metrics** across **15 categories**.
 
 ## structure
 
-20 metrics.
+23 metrics.
 
 | Metric | Description | Unit | Direction | Requires | Source |
 |---|---|---|---|---|---|
 | `structure.backbone_rmsd` | Backbone RMSD (N,CA,C,O) after superposition | A | lower is better | `structure`, `reference` | PXMeter / ProtGauge |
 | `structure.calpha_rmsd` | Cα RMSD after superposition | A | lower is better | `structure`, `reference` | PXMeter / ProtGauge |
-| `structure.clashscore` | Normalized van der Waals clash score (MolProbity) | - | lower is better | `structure` | MolProbity |
-| `structure.dockq` | DockQ combined docking quality score | - | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | PXMeter / Bjerrum & Bhardwaj 2017 (10.1371/journal.pone.0161879) |
+| `structure.chain_break_count` | Number of consecutive intra-chain CA-CA distances exceeding max_ca_dist (4.2 A) | count | lower is better | `structure` | ProtGauge / Standard geometry validation |
+| `structure.clashscore` | Normalized van der Waals clash score per 1000 atoms (MolProbity-inspired) | clashes/1000 atoms | lower is better | `structure` | MolProbity |
+| `structure.contact_order` | Relative contact order (Plaxco et al. 1998) for protein backbone fold topology | fraction | - | `structure` | Plaxco, Simons & Baker 1998 (JMB 277:985-994) |
+| `structure.dockq` | DockQ combined docking quality score (Fnat, iRMSD, receptor-aligned LRMSD) | - | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | PXMeter / Bjerrum & Bhardwaj 2017 (10.1371/journal.pone.0161879) |
 | `structure.fnat` | Fraction of native contacts preserved (DockQ component) | fraction | higher is better | `structure`, `reference`, `binder_chains`, `target_chains` | PXMeter / Bjerrum & Bhardwaj 2017 |
 | `structure.gdt_1a` | Percentage of Cα atoms within 1Å of reference | % | higher is better | `structure`, `reference` | PXMeter / CASP evaluation |
 | `structure.gdt_ha` | GDT-HA: Global Distance Test High Accuracy (avg over 0.5,1,2,4Å) | % | higher is better | `structure`, `reference` | PXMeter / CASP evaluation |
@@ -328,9 +335,10 @@ ProtGauge registers **169 metrics** across **15 categories**.
 | `structure.lddt_per_residue` | Per-residue lDDT (Cα) vs reference | - | higher is better | `structure`, `reference` | PXMeter / OpenStructure (Mariani et al. 2013) |
 | `structure.loop_fraction` | Fraction of residues in loop / coil | fraction | - | `structure` | ProtGauge (phi/psi Ramachandran assignment via Biopython) |
 | `structure.radius_of_gyration` | Radius of gyration: measure of protein compactness | Å | lower is better | `structure` | ProtGauge |
-| `structure.ramachandran_outlier_fraction` | Fraction of residues with unusual backbone angles (Ramachandran) | - | lower is better | `structure` | MolProbity/DSSP |
-| `structure.sasa_per_residue` | Per-residue solvent-accessible surface area | Å² | higher is better | `structure` | Biotite / FreeSASA |
-| `structure.sasa_total` | Total solvent-accessible surface area | Å² | higher is better | `structure` | Biotite / FreeSASA |
+| `structure.ramachandran_favored_fraction` | Fraction of residues in favored Ramachandran regions | fraction | higher is better | `structure` | MolProbity / Lovell et al. 2003 |
+| `structure.ramachandran_outlier_fraction` | Fraction of residues outside favored/allowed Ramachandran regions | fraction | lower is better | `structure` | MolProbity / Lovell et al. 2003 |
+| `structure.sasa_per_residue` | Per-residue solvent-accessible surface area | Å² | higher is better | `structure` | Biopython Bio.PDB.SASA.ShrakeRupley |
+| `structure.sasa_total` | Total solvent-accessible surface area | Å² | higher is better | `structure` | Biopython Bio.PDB.SASA.ShrakeRupley |
 | `structure.secondary_structure` | Per-residue secondary structure code (0=loop, 1=helix, 2=sheet); use assign_secondary_structure() for the H/E/L string | code | - | `structure` | ProtGauge (phi/psi Ramachandran assignment via Biopython) |
 | `structure.sheet_fraction` | Fraction of residues in β-sheet | fraction | - | `structure` | ProtGauge (phi/psi Ramachandran assignment via Biopython) |
 | `structure.tm_score` | TM-score of predicted model vs reference | - | higher is better | `structure`, `reference` | PXMeter / Zhang & Skolnick 2004 |

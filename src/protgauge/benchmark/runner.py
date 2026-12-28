@@ -8,11 +8,13 @@ import logging
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.stats import mannwhitneyu
 
 from protgauge.adapters import auto_load_confidence
 from protgauge.benchmark.manifest import BenchmarkSample, discover_benchmark_samples
@@ -21,6 +23,7 @@ from protgauge.core.context import EvaluationContext
 from protgauge.core.evaluator import Evaluator
 from protgauge.core.registry import MetricRegistry, get_registry
 from protgauge.core.result import MetricResult
+from protgauge.geometry.alignment import tm_score
 from protgauge.io.structure import read_structure
 
 log = logging.getLogger(__name__)
@@ -29,7 +32,6 @@ log = logging.getLogger(__name__)
 def _pairwise_sequence_identity(sequences: list[str]) -> float:
     if len(sequences) < 2:
         return 1.0 if sequences else 0.0
-    # Cap pairwise comparison for very large batches
     seqs = sequences[:200]
     identities: list[float] = []
     for i in range(len(seqs)):
@@ -45,6 +47,71 @@ def _pairwise_sequence_identity(sequences: list[str]) -> float:
     return float(np.mean(identities)) if identities else 0.0
 
 
+def _extract_ca_coords(structure) -> np.ndarray | None:
+    if structure is None:
+        return None
+    model = next(structure.get_models(), None) if hasattr(structure, "get_models") else structure
+    if model is None:
+        return None
+    coords = [
+        np.asarray(r["CA"].coord, dtype=float)
+        for c in model.get_chains()
+        for r in c.get_residues()
+        if r.id[0] == " " and "CA" in r
+    ]
+    if len(coords) < 3:
+        return None
+    return np.asarray(coords, dtype=float)
+
+
+def _structural_diversity_metrics(
+    ca_list: list[np.ndarray],
+    tm_threshold: float = 0.5,
+) -> dict[str, float]:
+    """Greedy TM-score clustering diversity for an ensemble of Cα coordinate arrays."""
+    subset = ca_list[:100]
+    n = len(subset)
+    if n < 2:
+        return {}
+
+    def _pair_tm(a: np.ndarray, b: np.ndarray) -> float:
+        m = min(len(a), len(b))
+        if m < 3:
+            return 0.0
+        norm_len = max(len(a), len(b))
+        return tm_score(a[:m], b[:m], length=norm_len)
+
+    representatives: list[np.ndarray] = []
+    pairwise_tms: list[float] = []
+    for i in range(n):
+        ci = subset[i]
+        assigned = False
+        for rep in representatives:
+            if _pair_tm(ci, rep) >= tm_threshold:
+                assigned = True
+                break
+        if not assigned:
+            representatives.append(ci)
+        for j in range(i + 1, n):
+            pairwise_tms.append(_pair_tm(ci, subset[j]))
+
+    n_clusters = len(representatives)
+    return {
+        "n_structural_clusters": float(n_clusters),
+        "structural_diversity": float(n_clusters / n),
+        "mean_pairwise_tm_score": float(np.mean(pairwise_tms)) if pairwise_tms else 0.0,
+    }
+
+
+def _bootstrap_ci95(values: np.ndarray, n_boot: int = 500) -> tuple[float | None, float | None]:
+    if len(values) < 3:
+        return None, None
+    rng = np.random.default_rng(42)
+    idx = rng.integers(0, len(values), size=(n_boot, len(values)))
+    means = values[idx].mean(axis=1)
+    return float(np.quantile(means, 0.025)), float(np.quantile(means, 0.975))
+
+
 @dataclass
 class BenchmarkResult:
     """Aggregated outputs of a batch benchmark evaluation."""
@@ -55,9 +122,10 @@ class BenchmarkResult:
     wide_df: pd.DataFrame
     summary_df: pd.DataFrame
     batch_metrics: dict[str, dict[str, float]] = field(default_factory=dict)
+    comparisons_df: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def save(self, output_dir: str | Path, *, html_report: bool = True) -> dict[str, Path]:
-        """Write long CSV, wide CSV, summary CSV/JSON, and optional HTML report."""
+        """Write long CSV, wide CSV, summary CSV/JSON, comparisons CSV, and optional HTML report."""
         out = Path(output_dir)
         out.mkdir(parents=True, exist_ok=True)
         paths: dict[str, Path] = {}
@@ -74,6 +142,11 @@ class BenchmarkResult:
         self.summary_df.to_csv(summary_csv, index=False)
         paths["summary_csv"] = summary_csv
 
+        if not self.comparisons_df.empty:
+            comp_csv = out / "comparisons.csv"
+            self.comparisons_df.to_csv(comp_csv, index=False)
+            paths["comparisons_csv"] = comp_csv
+
         summary_json = out / "summary.json"
         payload = {
             "n_samples": len(self.samples),
@@ -81,6 +154,13 @@ class BenchmarkResult:
             "summary": (
                 self.summary_df.where(pd.notna(self.summary_df), None).to_dict(orient="records")
                 if not self.summary_df.empty
+                else []
+            ),
+            "comparisons": (
+                self.comparisons_df.where(pd.notna(self.comparisons_df), None).to_dict(
+                    orient="records"
+                )
+                if not self.comparisons_df.empty
                 else []
             ),
         }
@@ -95,6 +175,7 @@ class BenchmarkResult:
                 summary_df=self.summary_df,
                 wide_df=self.wide_df,
                 batch_metrics=self.batch_metrics,
+                comparisons_df=self.comparisons_df,
             )
             paths["html_report"] = report_path
 
@@ -126,7 +207,7 @@ class BenchmarkRunner:
         sample: BenchmarkSample,
         ref_cache: dict[str, Any],
         ref_lock: threading.Lock,
-    ) -> tuple[list[MetricResult], str | None]:
+    ) -> tuple[list[MetricResult], str | None, np.ndarray | None]:
         ctx = EvaluationContext(
             sample_id=sample.sample_id,
             sequence=sample.sequence,
@@ -136,10 +217,12 @@ class BenchmarkRunner:
             metadata={"method": sample.method, **sample.metadata},
         )
         extracted_seq: str | None = sample.sequence
+        ca_coords: np.ndarray | None = None
 
         try:
             if sample.structure_path is not None:
                 ctx.structure = read_structure(sample.structure_path)
+                ca_coords = _extract_ca_coords(ctx.structure)
             if sample.reference_path is not None:
                 key = str(Path(sample.reference_path).resolve())
                 with ref_lock:
@@ -174,13 +257,13 @@ class BenchmarkRunner:
                     runtime=0.0,
                 )
             ]
-            return err_results, extracted_seq
+            return err_results, extracted_seq, ca_coords
 
         try:
             results = self.evaluator.evaluate(ctx, self.metrics, self.parameters)
         finally:
             ctx.clear_sasa_cache()
-        return results, extracted_seq
+        return results, extracted_seq, ca_coords
 
     def run(self, samples: Sequence[BenchmarkSample]) -> BenchmarkResult:
         """Execute evaluation across all samples and assemble aggregate tables."""
@@ -199,12 +282,15 @@ class BenchmarkRunner:
         all_results: list[MetricResult] = []
         long_rows: list[dict[str, Any]] = []
         seqs_by_method: dict[str, list[str]] = {}
+        cas_by_method: dict[str, list[np.ndarray]] = {}
         spec_directions: dict[str, str] = {s.name: s.direction for s in self.registry.list()}
 
-        for sample, (res_list, seq) in zip(samples_list, per_sample):
+        for sample, (res_list, seq, ca_arr) in zip(samples_list, per_sample):
             all_results.extend(res_list)
             if seq:
                 seqs_by_method.setdefault(sample.method, []).append(seq)
+            if ca_arr is not None:
+                cas_by_method.setdefault(sample.method, []).append(ca_arr)
             for r in res_list:
                 long_rows.append(
                     {
@@ -225,7 +311,10 @@ class BenchmarkRunner:
         long_df = pd.DataFrame(long_rows)
         wide_df = self._build_wide_df(long_df)
         summary_df = self._build_summary_df(long_df)
-        batch_metrics = self._compute_batch_metrics(samples_list, long_df, seqs_by_method)
+        batch_metrics = self._compute_batch_metrics(
+            samples_list, long_df, seqs_by_method, cas_by_method
+        )
+        comparisons_df = self._build_comparisons_df(long_df)
 
         return BenchmarkResult(
             results=all_results,
@@ -234,6 +323,7 @@ class BenchmarkRunner:
             wide_df=wide_df,
             summary_df=summary_df,
             batch_metrics=batch_metrics,
+            comparisons_df=comparisons_df,
         )
 
     @staticmethod
@@ -243,7 +333,6 @@ class BenchmarkRunner:
         ok_df = long_df[long_df["status"] == "ok"].copy()
         if ok_df.empty:
             return pd.DataFrame()
-        # Pivot sample-level metrics directly; average per-entity metrics
         piv = ok_df.pivot_table(
             index=["sample_id", "method"],
             columns="metric_name",
@@ -260,12 +349,14 @@ class BenchmarkRunner:
         rows: list[dict[str, Any]] = []
         for (method, metric_name), grp in long_df.groupby(["method", "metric_name"], sort=True):
             ok = grp[grp["status"] == "ok"]["value"].dropna()
+            vals = ok.to_numpy(dtype=float)
             n_total = len(grp)
-            n_ok = int(ok.count())
+            n_ok = len(vals)
             n_missing = int((grp["status"] == "missing_input").sum())
             n_error = int(grp["status"].isin(["compute_error", "dependency_error"]).sum())
             unit = grp["unit"].dropna().iloc[0] if not grp["unit"].dropna().empty else ""
             direction = grp["direction"].iloc[0] if "direction" in grp.columns else ""
+            ci_low, ci_high = _bootstrap_ci95(vals)
             rows.append(
                 {
                     "method": method,
@@ -274,13 +365,17 @@ class BenchmarkRunner:
                     "n_ok": n_ok,
                     "n_missing": n_missing,
                     "n_error": n_error,
-                    "mean": float(ok.mean()) if n_ok else None,
-                    "std": float(ok.std(ddof=1)) if n_ok > 1 else (0.0 if n_ok == 1 else None),
-                    "median": float(ok.median()) if n_ok else None,
-                    "min": float(ok.min()) if n_ok else None,
-                    "max": float(ok.max()) if n_ok else None,
-                    "q25": float(ok.quantile(0.25)) if n_ok else None,
-                    "q75": float(ok.quantile(0.75)) if n_ok else None,
+                    "mean": float(np.mean(vals)) if n_ok else None,
+                    "std": (
+                        float(np.std(vals, ddof=1)) if n_ok > 1 else (0.0 if n_ok == 1 else None)
+                    ),
+                    "ci95_low": ci_low,
+                    "ci95_high": ci_high,
+                    "median": float(np.median(vals)) if n_ok else None,
+                    "min": float(np.min(vals)) if n_ok else None,
+                    "max": float(np.max(vals)) if n_ok else None,
+                    "q25": float(np.quantile(vals, 0.25)) if n_ok else None,
+                    "q75": float(np.quantile(vals, 0.75)) if n_ok else None,
                     "direction": direction,
                     "unit": unit,
                 }
@@ -288,10 +383,52 @@ class BenchmarkRunner:
         return pd.DataFrame(rows)
 
     @staticmethod
+    def _build_comparisons_df(long_df: pd.DataFrame) -> pd.DataFrame:
+        if long_df.empty or "method" not in long_df.columns:
+            return pd.DataFrame()
+        methods = sorted(long_df["method"].dropna().unique())
+        if len(methods) < 2:
+            return pd.DataFrame()
+
+        ok_df = long_df[long_df["status"] == "ok"]
+        rows: list[dict[str, Any]] = []
+        for metric_name, m_grp in ok_df.groupby("metric_name", sort=True):
+            direction = m_grp["direction"].iloc[0] if "direction" in m_grp.columns else ""
+            for ma, mb in combinations(methods, 2):
+                va = m_grp[m_grp["method"] == ma]["value"].dropna().to_numpy(dtype=float)
+                vb = m_grp[m_grp["method"] == mb]["value"].dropna().to_numpy(dtype=float)
+                if len(va) < 2 or len(vb) < 2:
+                    continue
+                try:
+                    stat = mannwhitneyu(va, vb, alternative="two-sided")
+                    pval = float(stat.pvalue)
+                except ValueError:
+                    pval = 1.0
+                mean_a = float(np.mean(va))
+                mean_b = float(np.mean(vb))
+                rows.append(
+                    {
+                        "metric_name": metric_name,
+                        "method_a": ma,
+                        "method_b": mb,
+                        "n_a": int(len(va)),
+                        "n_b": int(len(vb)),
+                        "mean_a": mean_a,
+                        "mean_b": mean_b,
+                        "delta_mean": mean_a - mean_b,
+                        "p_value": pval,
+                        "significant_005": bool(pval < 0.05),
+                        "direction": direction,
+                    }
+                )
+        return pd.DataFrame(rows)
+
+    @staticmethod
     def _compute_batch_metrics(
         samples: list[BenchmarkSample],
         long_df: pd.DataFrame,
         seqs_by_method: dict[str, list[str]],
+        cas_by_method: dict[str, list[np.ndarray]],
     ) -> dict[str, dict[str, float]]:
         out: dict[str, dict[str, float]] = {}
         methods = sorted({s.method for s in samples})
@@ -303,6 +440,9 @@ class BenchmarkRunner:
                 bm["unique_sequences"] = float(len(set(seqs)))
                 if len(seqs) >= 2:
                     bm["mean_pairwise_sequence_identity"] = _pairwise_sequence_identity(seqs)
+            cas = cas_by_method.get(method, [])
+            if len(cas) >= 2:
+                bm.update(_structural_diversity_metrics(cas))
             if not long_df.empty:
                 m_df = long_df[(long_df["method"] == method) & (long_df["status"] == "ok")]
                 des = m_df[m_df["metric_name"] == "designability.designable"]["value"].dropna()

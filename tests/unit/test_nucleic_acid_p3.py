@@ -18,32 +18,27 @@ from Bio.PDB import Atom, Chain, Model, Residue, Structure
 from protgauge.core.context import EvaluationContext
 
 
-def _create_dna_structure():
-    """Create a minimal DNA structure for testing."""
+def _create_dna_structure(
+    twist_deg: float = 36.0,
+    rise_ang: float = 3.4,
+    radius: float = 9.0,
+    n_bp: int = 6,
+):
+    """Create a realistic helical DNA strand with configurable twist and rise."""
     struct = Structure.Structure("test_dna")
     model = Model.Model(0)
     chain = Chain.Chain("A")
+    names = ["DA", "DG", "DC", "DT"]
 
-    # Create 3 DNA residues (DA, DG, DC)
-    residues_data = [
-        (1, "DA", [0.0, 0.0, 0.0]),  # Phosphate position
-        (2, "DG", [0.0, 0.0, 3.4]),  # ~3.4 Å rise per bp
-        (3, "DC", [0.0, 0.0, 6.8]),
-    ]
-
-    for res_seq, resname, p_pos in residues_data:
-        res = Residue.Residue((" ", res_seq, " "), resname, "")
-
-        # Phosphate atom
-        p_atom = Atom.Atom("P", np.array(p_pos), 0, 0, 0, "P", None, None)
-        res.add(p_atom)
-
-        # Base center atoms (approximate)
-        for atom_name in ["N1", "C4", "C6"]:
-            pos = np.array(p_pos) + np.random.randn(3) * 0.5
-            atom = Atom.Atom(atom_name, pos, 0, 0, 0, "C", None, None)
-            res.add(atom)
-
+    for i in range(n_bp):
+        res = Residue.Residue((" ", i + 1, " "), names[i % len(names)], "")
+        theta = np.radians(i * twist_deg)
+        z = i * rise_ang
+        p_pos = np.array([radius * np.cos(theta), radius * np.sin(theta), z], dtype=float)
+        res.add(Atom.Atom("P", p_pos, 0, 0, 0, "P", None, None))
+        for atom_name, dx, dy in [("N1", 0.5, 0.0), ("C4", -0.5, 0.0), ("C6", 0.0, 0.0)]:
+            pos = np.array([dx, dy, z], dtype=float)
+            res.add(Atom.Atom(atom_name, pos, 0, 0, 0, "C", None, None))
         chain.add(res)
 
     model.add(chain)

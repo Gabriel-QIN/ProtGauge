@@ -1,5 +1,10 @@
 # ProtGauge
 
+[![CI](https://github.com/Gabriel-QIN/ProtGauge/actions/workflows/ci.yml/badge.svg)](https://github.com/Gabriel-QIN/ProtGauge/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/protgauge.svg)](https://pypi.org/project/protgauge/)
+[![Python](https://img.shields.io/pypi/pyversions/protgauge.svg)](https://pypi.org/project/protgauge/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Unified protein design evaluation metrics for the AlphaFold era**
 
 ProtGauge is a comprehensive, extensible Python package for evaluating protein structure predictions and designs. It provides a unified interface to metrics ported from leading research tools including FoldMetrics, PXMeter, Scaffold-Lab, PoseBusters, ProLIF, and more.
@@ -17,10 +22,20 @@ ProtGauge is a comprehensive, extensible Python package for evaluating protein s
 ## Installation
 
 ```bash
+# Lightweight core (sequence, confidence, structure, interface, designability, benchmark)
 pip install protgauge
+
+# With small-molecule ligand backends (RDKit, ProLIF, MDAnalysis, PoseBusters)
+pip install "protgauge[ligand]"
+
+# With mmCIF parser (gemmi)
+pip install "protgauge[mmcif]"
+
+# Full installation (all backends)
+pip install "protgauge[all]"
 ```
 
-All dependencies are installed automatically. Requires Python 3.9 or newer.
+Requires Python 3.9 or newer.
 
 ## Quick Start
 
@@ -126,13 +141,14 @@ def my_metric(ctx: EvaluationContext) -> float:
 
 ## Adapters
 
-ProtGauge includes adapters for parsing confidence outputs from:
+ProtGauge includes adapters (plus `auto_load_confidence()`) for parsing confidence outputs from:
 
-- **AlphaFold2 / ColabFold** (`load_colabfold_confidence`)
-- **AlphaFold3** (`load_alphafold3_confidence`)
-- **Boltz-1** (`load_boltz_confidence`)
-- **Chai-1** (`load_chai_confidence`)
-- **Protenix** (`load_protenix_confidence`)
+- **AlphaFold2 / ColabFold** (`load_colabfold_confidence`) — `*_scores.json` & `*_pae.json`
+- **AlphaFold3** (`load_alphafold3_confidence`) — `*_confidences.json`, `*_summary_confidences.json`, and `full_data_*.json`
+- **Boltz-1 / Boltz-2** (`load_boltz_confidence`) — `confidence_*.json`, `plddt_*.npz`, and `pae_*.npz`
+- **Chai-1** (`load_chai_confidence`) — JSON and `scores.model_idx_*.npz`
+- **ESMFold / OpenFold** (`load_esmfold_confidence`) — PDB/mmCIF B-factor pLDDT
+- **Protenix** (`load_protenix_confidence`) — JSON confidence outputs
 
 ## License
 

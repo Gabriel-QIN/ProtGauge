@@ -83,12 +83,16 @@ def _render_summary_table(summary_df: pd.DataFrame) -> str:
         mean_str = _fmt(r.get("mean"))
         std_str = _fmt(r.get("std"))
         mean_std = f"{mean_str} ± {std_str}" if mean_str != "—" and std_str != "—" else mean_str
+        ci_low = _fmt(r.get("ci95_low"))
+        ci_high = _fmt(r.get("ci95_high"))
+        ci_str = f"[{ci_low}, {ci_high}]" if ci_low != "—" and ci_high != "—" else "—"
         rows_html.append(
             f"<tr{cls}>"
             f"<td>{html.escape(m)}</td>"
             f"<td><code>{html.escape(mn)}</code></td>"
             f"<td class='center'>{arrow}</td>"
             f"<td class='num'>{mean_std}</td>"
+            f"<td class='num'>{ci_str}</td>"
             f"<td class='num'>{_fmt(r.get('median'))}</td>"
             f"<td class='num'>{_fmt(r.get('min'))}</td>"
             f"<td class='num'>{_fmt(r.get('max'))}</td>"
@@ -100,7 +104,7 @@ def _render_summary_table(summary_df: pd.DataFrame) -> str:
     return (
         "<table id='summaryTable' class='sortable'>"
         "<thead><tr>"
-        "<th>Method</th><th>Metric</th><th>Dir</th><th>Mean ± Std</th>"
+        "<th>Method</th><th>Metric</th><th>Dir</th><th>Mean ± Std</th><th>95% CI</th>"
         "<th>Median</th><th>Min</th><th>Max</th><th>OK/Total</th><th>Unit</th>"
         "</tr></thead>"
         f"<tbody>{''.join(rows_html)}</tbody></table>"
@@ -190,6 +194,35 @@ def _render_diagnostics(long_df: pd.DataFrame) -> str:
     )
 
 
+def _render_comparisons(comparisons_df: pd.DataFrame | None) -> str:
+    if comparisons_df is None or comparisons_df.empty:
+        return ""
+    rows_html = []
+    for _, r in comparisons_df.iterrows():
+        sig = bool(r.get("significant_005", False))
+        cls = " class='best'" if sig else ""
+        pval = r.get("p_value")
+        pstr = f"{pval:.3e}" if isinstance(pval, float) and pval < 0.001 else _fmt(pval, 4)
+        rows_html.append(
+            f"<tr{cls}>"
+            f"<td><code>{html.escape(str(r.get('metric_name', '')))}</code></td>"
+            f"<td>{html.escape(str(r.get('method_a', '')))} vs {html.escape(str(r.get('method_b', '')))}</td>"
+            f"<td class='num'>{_fmt(r.get('mean_a'))}</td>"
+            f"<td class='num'>{_fmt(r.get('mean_b'))}</td>"
+            f"<td class='num'>{_fmt(r.get('delta_mean'))}</td>"
+            f"<td class='num'>{pstr}</td>"
+            f"<td class='center'>{'Yes' if sig else 'No'}</td>"
+            f"</tr>"
+        )
+    return (
+        "<section><h2>Statistical Method Comparison (Mann-Whitney U)</h2>"
+        "<table class='sortable'><thead><tr>"
+        "<th>Metric</th><th>Comparison</th><th>Mean A</th><th>Mean B</th>"
+        "<th>Δ Mean</th><th>p-value</th><th>p &lt; 0.05</th>"
+        f"</tr></thead><tbody>{''.join(rows_html)}</tbody></table></section>"
+    )
+
+
 def generate_html_report(
     long_df: pd.DataFrame,
     output_path: str | Path,
@@ -197,6 +230,7 @@ def generate_html_report(
     summary_df: pd.DataFrame | None = None,
     wide_df: pd.DataFrame | None = None,
     batch_metrics: dict[str, dict[str, float]] | None = None,
+    comparisons_df: pd.DataFrame | None = None,
     title: str = "ProtGauge Benchmark Report",
 ) -> Path:
     """Write a self-contained HTML benchmark report to ``output_path``."""
@@ -297,6 +331,8 @@ def generate_html_report(
   </div>
 
   {_render_batch_metrics(batch_metrics)}
+
+  {_render_comparisons(comparisons_df)}
 
   <section>
     <h2>Summary Comparison</h2>

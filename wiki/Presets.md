@@ -21,16 +21,64 @@ protgauge score predictions/ --preset protein_binder -o results.csv
 
 | Preset | Metrics | Purpose |
 |---|---|---|
+| `benchmark_default` | 38 | Comprehensive default preset for batch benchmark evaluation (missing inputs are recorded gracefully as missing_input) |
 | `developability_basic` | 19 | All currently-implemented developability metrics that require no ML model weights (physicochemical + surface/SASA + liabilities + disulfide). Combines developability_sequence and developability_structure. |
 | `developability_full` | 19 | Alias for developability_basic until NetSolP/TMbed/P1 predictors are implemented (see src/protgauge/resources/model_manifest.yaml for their blocked status). Will be extended with developability.netsolp_* and developability.tmbed.* once those predictors land. |
 | `developability_sequence` | 9 | Sequence-only developability descriptors: physicochemical properties and sequence-liability motif counts. Requires only a sequence, no structure. |
 | `developability_structure` | 10 | Structure-only developability descriptors: SASA composition, surface hydrophobic patches, and disulfide-bond detection. Requires a structure. |
 | `full` | 28 | All metrics that can be computed without optional external databases |
 | `ligand_binder` | 6 | Small-molecule binding evaluation: pocket RMSD + PoseBusters validity checks |
-| `monomer` | 9 | Single-chain structure evaluation: confidence + structure quality |
+| `monomer` | 16 | Single-chain structure evaluation: confidence + structure quality + validation |
 | `motif_scaffolding` | 9 | Motif scaffolding evaluation: motif RMSD, designability, sequence novelty |
-| `protein_binder` | 13 | Protein-protein binder evaluation: confidence, interface quality, designability, developability |
-| `structure` | 8 | Reference-structure comparison: RMSD, TM-score, lDDT, DockQ |
+| `protein_binder` | 18 | Protein-protein binder evaluation: confidence, interface quality, designability, validation, developability |
+| `structure` | 14 | Reference-structure comparison and validation: RMSD, TM-score, GDT-TS, lDDT, DockQ |
+
+---
+
+## `benchmark_default`
+
+Comprehensive default preset for batch benchmark evaluation (missing inputs are recorded gracefully as missing_input)
+
+| Metric | Registered |
+|---|---|
+| `confidence.mean_plddt` | yes |
+| `confidence.min_plddt` | yes |
+| `confidence.plddt_below_50_fraction` | yes |
+| `confidence.ptm` | yes |
+| `confidence.iptm` | yes |
+| `confidence.mean_pae` | yes |
+| `confidence.pdockq` | yes |
+| `confidence.pdockq2` | yes |
+| `confidence.ipsae` | yes |
+| `designability.scrmsd` | yes |
+| `designability.sc_tm` | yes |
+| `designability.designable` | yes |
+| `structure.tm_score` | yes |
+| `structure.calpha_rmsd` | yes |
+| `structure.lddt` | yes |
+| `structure.gdt_ts` | yes |
+| `structure.dockq` | yes |
+| `structure.fnat` | yes |
+| `structure.clashscore` | yes |
+| `structure.ramachandran_outlier_fraction` | yes |
+| `structure.ramachandran_favored_fraction` | yes |
+| `structure.chain_break_count` | yes |
+| `structure.radius_of_gyration` | yes |
+| `structure.contact_order` | yes |
+| `structure.helix_fraction` | yes |
+| `structure.sheet_fraction` | yes |
+| `interface.bsa` | yes |
+| `interface.n_contacts` | yes |
+| `interface.hbond_count` | yes |
+| `interface.salt_bridge_count` | yes |
+| `interface.hydrophobic_contact_count` | yes |
+| `sequence.length` | yes |
+| `sequence.molecular_weight` | yes |
+| `sequence.isoelectric_point` | yes |
+| `sequence.instability_index` | yes |
+| `sequence.gravy` | yes |
+| `developability.net_charge` | yes |
+| `developability.hydrophobic_fraction` | yes |
 
 ---
 
@@ -181,7 +229,7 @@ Small-molecule binding evaluation: pocket RMSD + PoseBusters validity checks
 
 ## `monomer`
 
-Single-chain structure evaluation: confidence + structure quality
+Single-chain structure evaluation: confidence + structure quality + validation
 
 | Metric | Registered |
 |---|---|
@@ -189,6 +237,13 @@ Single-chain structure evaluation: confidence + structure quality
 | `confidence.ptm` | yes |
 | `confidence.min_plddt` | yes |
 | `confidence.plddt_below_50_fraction` | yes |
+| `structure.clashscore` | yes |
+| `structure.ramachandran_outlier_fraction` | yes |
+| `structure.ramachandran_favored_fraction` | yes |
+| `structure.chain_break_count` | yes |
+| `structure.radius_of_gyration` | yes |
+| `structure.helix_fraction` | yes |
+| `structure.sheet_fraction` | yes |
 | `sequence.length` | yes |
 | `sequence.molecular_weight` | yes |
 | `sequence.isoelectric_point` | yes |
@@ -217,7 +272,7 @@ Motif scaffolding evaluation: motif RMSD, designability, sequence novelty
 
 ## `protein_binder`
 
-Protein-protein binder evaluation: confidence, interface quality, designability, developability
+Protein-protein binder evaluation: confidence, interface quality, designability, validation, developability
 
 | Metric | Registered |
 |---|---|
@@ -229,8 +284,13 @@ Protein-protein binder evaluation: confidence, interface quality, designability,
 | `confidence.ipsae` | yes |
 | `interface.bsa` | yes |
 | `interface.n_contacts` | yes |
+| `interface.hbond_count` | yes |
+| `interface.salt_bridge_count` | yes |
+| `interface.hydrophobic_contact_count` | yes |
 | `designability.scrmsd` | yes |
 | `designability.sc_tm` | yes |
+| `designability.designable` | yes |
+| `structure.clashscore` | yes |
 | `sequence.length` | yes |
 | `developability.net_charge` | yes |
 | `developability.gravy` | yes |
@@ -239,7 +299,7 @@ Protein-protein binder evaluation: confidence, interface quality, designability,
 
 ## `structure`
 
-Reference-structure comparison: RMSD, TM-score, lDDT, DockQ
+Reference-structure comparison and validation: RMSD, TM-score, GDT-TS, lDDT, DockQ
 
 | Metric | Registered |
 |---|---|
@@ -247,9 +307,15 @@ Reference-structure comparison: RMSD, TM-score, lDDT, DockQ
 | `structure.calpha_rmsd` | yes |
 | `structure.heavyatom_rmsd` | yes |
 | `structure.tm_score` | yes |
+| `structure.gdt_ts` | yes |
 | `structure.lddt` | yes |
 | `structure.dockq` | yes |
 | `structure.fnat` | yes |
+| `structure.clashscore` | yes |
+| `structure.ramachandran_outlier_fraction` | yes |
+| `structure.ramachandran_favored_fraction` | yes |
+| `structure.chain_break_count` | yes |
+| `structure.contact_order` | yes |
 | `sequence.identity_to_reference` | yes |
 
 ---

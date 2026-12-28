@@ -116,11 +116,11 @@ def interface_irmsd(ctx: EvaluationContext) -> float:
     MetricSpec(
         name="interface.lrmsd",
         category="interface",
-        description="Ligand RMSD: Cα RMSD of target/ligand chain after alignment",
-        version="1.0.0",
+        description="Ligand RMSD: Cα RMSD of binder/ligand chain after superposing receptor/target",
+        version="2.0.0",
         unit="Å",
         direction="lower_better",
-        requires=("structure", "reference", "target_chains"),
+        requires=("structure", "reference", "binder_chains", "target_chains"),
         scope="interface",
         source="ProtGauge (adapted from structure.dockq)",
         tags=("interface", "rmsd", "quality"),
@@ -128,7 +128,7 @@ def interface_irmsd(ctx: EvaluationContext) -> float:
 )
 def interface_lrmsd(ctx: EvaluationContext) -> float:
     """
-    Ligand RMSD: RMSD of target/receptor chain after superposition.
+    Ligand RMSD: Cα RMSD of binder/ligand chain after superposing receptor/target.
 
     Returns RMSD in Ångströms; lower is better.
     """

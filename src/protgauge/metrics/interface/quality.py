@@ -1,21 +1,93 @@
 """
-Interface quality metrics: shape complementarity, packing density, interface energy.
+Interface quality metrics: shape complementarity, packing density, hotspot fraction.
 
 Ported from BoltzGen and BindCraft for binder design assessment.
-License: Adapter code MIT; upstream BoltzGen MIT, BindCraft license TBD.
+Shape complementarity uses a Lawrence & Colman (1993)-style dot-surface
+normal correlation computed with NumPy and ``scipy.spatial.cKDTree``.
 """
 
 from __future__ import annotations
 
 import numpy as np
+from scipy.spatial import cKDTree, distance
 
 from protgauge.core.context import EvaluationContext
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
 
+_VDW_RADII: dict[str, float] = {
+    "H": 1.20,
+    "C": 1.70,
+    "N": 1.55,
+    "O": 1.52,
+    "S": 1.80,
+    "P": 1.80,
+    "SE": 1.90,
+}
+
+
+def _fibonacci_sphere(n_points: int = 32) -> np.ndarray:
+    """Return approximately uniform unit vectors on a sphere."""
+    idx = np.arange(n_points, dtype=float)
+    phi = np.arccos(1.0 - 2.0 * (idx + 0.5) / n_points)
+    theta = np.pi * (1.0 + 5.0**0.5) * idx
+    return np.column_stack(
+        [np.sin(phi) * np.cos(theta), np.sin(phi) * np.sin(theta), np.cos(phi)]
+    )
+
+
+_UNIT_DOTS = _fibonacci_sphere(32)
+
+
+def _exposed_surface_dots(residues) -> tuple[np.ndarray, np.ndarray]:
+    """Generate exposed dot-surface points and outward unit normals for residues."""
+    coords_list: list[np.ndarray] = []
+    radii_list: list[float] = []
+    for res in residues:
+        for atom in res.get_atoms():
+            elem = (getattr(atom, "element", "") or "").strip().upper()
+            if elem == "H":
+                continue
+            r = _VDW_RADII.get(elem, 1.70)
+            coords_list.append(np.asarray(atom.coord, dtype=float))
+            radii_list.append(r)
+
+    if not coords_list:
+        return np.empty((0, 3), dtype=float), np.empty((0, 3), dtype=float)
+
+    atom_coords = np.asarray(coords_list, dtype=float)
+    atom_radii = np.asarray(radii_list, dtype=float)
+    # Build all dots: shape (M * D, 3)
+    pts = (atom_coords[:, None, :] + atom_radii[:, None, None] * _UNIT_DOTS[None, :, :]).reshape(
+        -1, 3
+    )
+    norms = np.broadcast_to(_UNIT_DOTS[None, :, :], (len(atom_coords), len(_UNIT_DOTS), 3)).reshape(
+        -1, 3
+    )
+    owner = np.repeat(np.arange(len(atom_coords)), len(_UNIT_DOTS))
+
+    # Discard dots buried inside any other atom's vdW sphere of the same partner
+    tree = cKDTree(atom_coords)
+    max_r = float(atom_radii.max())
+    keep = np.ones(len(pts), dtype=bool)
+    neighbors = tree.query_ball_point(pts, r=max_r)
+    for i, nbrs in enumerate(neighbors):
+        own = owner[i]
+        pi = pts[i]
+        for j in nbrs:
+            if j == own:
+                continue
+            rj = atom_radii[j] - 0.05
+            diff = pi - atom_coords[j]
+            if float(np.dot(diff, diff)) < rj * rj:
+                keep[i] = False
+                break
+
+    return pts[keep], norms[keep]
+
 
 def _get_interface_residues(ctx: EvaluationContext, distance_cutoff: float = 10.0):
-    """Get interface residue indices for binder and target."""
+    """Get interface residue lists for binder and target chains."""
     binder_coords = []
     binder_res = []
     target_coords = []
@@ -24,15 +96,12 @@ def _get_interface_residues(ctx: EvaluationContext, distance_cutoff: float = 10.
     for chain in ctx.structure.get_chains():
         is_binder = chain.id in ctx.binder_chains
         is_target = chain.id in ctx.target_chains
-
         if not (is_binder or is_target):
             continue
-
         for residue in chain.get_residues():
             if residue.id[0] != " " or "CA" not in residue:
                 continue
             ca_coord = residue["CA"].coord
-
             if is_binder:
                 binder_coords.append(ca_coord)
                 binder_res.append(residue)
@@ -43,38 +112,18 @@ def _get_interface_residues(ctx: EvaluationContext, distance_cutoff: float = 10.
     if not binder_coords or not target_coords:
         raise ValueError("No binder or target residues found")
 
-    binder_coords = np.array(binder_coords)
-    target_coords = np.array(target_coords)
-
-    # Compute pairwise distances
-    from scipy.spatial.distance import cdist
-
-    distances = cdist(binder_coords, target_coords)
-
-    # Interface residues: any residue with Cα within cutoff
-    binder_interface = set()
-    target_interface = set()
-
-    for i in range(len(binder_res)):
-        if np.any(distances[i] <= distance_cutoff):
-            binder_interface.add(i)
-
-    for j in range(len(target_res)):
-        if np.any(distances[:, j] <= distance_cutoff):
-            target_interface.add(j)
-
-    return (
-        [binder_res[i] for i in sorted(binder_interface)],
-        [target_res[j] for j in sorted(target_interface)],
-    )
+    distances = distance.cdist(np.asarray(binder_coords), np.asarray(target_coords))
+    binder_idx = np.where((distances <= distance_cutoff).any(axis=1))[0]
+    target_idx = np.where((distances <= distance_cutoff).any(axis=0))[0]
+    return [binder_res[i] for i in binder_idx], [target_res[j] for j in target_idx]
 
 
 @register_metric(
     MetricSpec(
         name="interface.shape_complementarity",
         category="interface",
-        description="Shape complementarity (Sc) at protein-protein interface",
-        version="1.0.0",
+        description="Shape complementarity (Sc) at protein-protein interface via surface normals",
+        version="2.0.0",
         unit="",
         direction="higher_better",
         requires=("structure", "binder_chains", "target_chains"),
@@ -83,39 +132,36 @@ def _get_interface_residues(ctx: EvaluationContext, distance_cutoff: float = 10.
         tags=("interface", "geometry"),
     )
 )
-def shape_complementarity(ctx: EvaluationContext) -> float:
-    """
-    Shape complementarity (Sc): geometric fit at the interface.
-
-    Sc ≈ 1.0 indicates perfect complementarity (like lock-and-key).
-    Sc < 0.6 indicates poor fit.
-
-    This is a simplified approximation. Full implementation requires
-    surface normal calculations.
-    """
-    # Simplified: use interface contact density as proxy
-    # Real Sc requires surface normals and correlation computation
+def shape_complementarity(ctx: EvaluationContext, interface_cutoff: float = 1.5) -> float:
+    """Compute Lawrence & Colman (1993)-style shape complementarity Sc in [0, 1]."""
     binder_int, target_int = _get_interface_residues(ctx, distance_cutoff=10.0)
-
     if not binder_int or not target_int:
         return 0.0
 
-    # Count close contacts (< 5Å)
-    binder_coords = np.array([r["CA"].coord for r in binder_int if "CA" in r])
-    target_coords = np.array([r["CA"].coord for r in target_int if "CA" in r])
-
-    from scipy.spatial.distance import cdist
-
-    distances = cdist(binder_coords, target_coords)
-    n_close = (distances < 5.0).sum()
-
-    # Normalize by interface size
-    max_possible = len(binder_coords) * len(target_coords)
-    if max_possible == 0:
+    pts_a, norms_a = _exposed_surface_dots(binder_int)
+    pts_b, norms_b = _exposed_surface_dots(target_int)
+    if len(pts_a) == 0 or len(pts_b) == 0:
         return 0.0
 
-    # Scale to 0-1 range (heuristic)
-    return float(min(1.0, n_close / (max_possible * 0.3)))
+    tree_a = cKDTree(pts_a)
+    tree_b = cKDTree(pts_b)
+
+    dists_ab, idx_ab = tree_b.query(pts_a, distance_upper_bound=interface_cutoff)
+    mask_ab = np.isfinite(dists_ab)
+    dists_ba, idx_ba = tree_a.query(pts_b, distance_upper_bound=interface_cutoff)
+    mask_ba = np.isfinite(dists_ba)
+
+    if not np.any(mask_ab) or not np.any(mask_ba):
+        return 0.0
+
+    dots_ab = np.einsum("ij,ij->i", norms_a[mask_ab], -norms_b[idx_ab[mask_ab]])
+    s_ab = dots_ab * np.exp(-0.5 * dists_ab[mask_ab] ** 2)
+
+    dots_ba = np.einsum("ij,ij->i", norms_b[mask_ba], -norms_a[idx_ba[mask_ba]])
+    s_ba = dots_ba * np.exp(-0.5 * dists_ba[mask_ba] ** 2)
+
+    sc = 0.5 * (float(np.median(s_ab)) + float(np.median(s_ba)))
+    return float(np.clip(sc, 0.0, 1.0))
 
 
 @register_metric(
@@ -133,47 +179,34 @@ def shape_complementarity(ctx: EvaluationContext) -> float:
     )
 )
 def packing_density(ctx: EvaluationContext) -> float:
-    """
-    Interface packing density.
-
-    Well-packed interfaces have ~0.75-0.85 atoms/Ų.
-    Loose packing < 0.65 suggests poor binding.
-    """
+    """Interface packing density (heavy atoms / convex hull volume)."""
     binder_int, target_int = _get_interface_residues(ctx, distance_cutoff=10.0)
-
     if not binder_int or not target_int:
         return 0.0
 
-    # Count all heavy atoms in interface residues
     n_atoms = 0
     all_coords = []
-
     for residue in binder_int + target_int:
         for atom in residue.get_atoms():
-            if atom.element != "H":  # Heavy atoms only
+            if atom.element != "H":
                 n_atoms += 1
                 all_coords.append(atom.coord)
 
     if n_atoms < 3:
         return 0.0
 
-    all_coords = np.array(all_coords)
-
-    # Estimate volume using convex hull
+    coords = np.asarray(all_coords, dtype=float)
     try:
         from scipy.spatial import ConvexHull
 
-        hull = ConvexHull(all_coords)
-        volume = hull.volume
+        volume = float(ConvexHull(coords).volume)
     except Exception:
-        # Fallback: bounding box volume
-        mins = all_coords.min(axis=0)
-        maxs = all_coords.max(axis=0)
-        volume = np.prod(maxs - mins)
+        mins = coords.min(axis=0)
+        maxs = coords.max(axis=0)
+        volume = float(np.prod(maxs - mins))
 
     if volume < 1.0:
         return 0.0
-
     return float(n_atoms / volume)
 
 
@@ -192,18 +225,10 @@ def packing_density(ctx: EvaluationContext) -> float:
     )
 )
 def hotspot_fraction(ctx: EvaluationContext) -> float:
-    """
-    Hotspot fraction: percentage of interface with binding hotspot residues.
-
-    Hotspot residues: W, Y, F, R, D, E (aromatic and charged).
-    These contribute most to binding energy.
-    """
-    binder_int, target_int = _get_interface_residues(ctx, distance_cutoff=10.0)
-
+    """Fraction of binder interface residues that are aromatic or charged (W,Y,F,R,D,E)."""
+    binder_int, _target_int = _get_interface_residues(ctx, distance_cutoff=10.0)
     if not binder_int:
         return 0.0
-
     hotspot_names = {"TRP", "TYR", "PHE", "ARG", "ASP", "GLU"}
     n_hotspot = sum(1 for r in binder_int if r.resname in hotspot_names)
-
     return float(n_hotspot / len(binder_int))

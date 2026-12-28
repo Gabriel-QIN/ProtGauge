@@ -231,10 +231,16 @@ def main() -> int:
         (WIKI / page).write_text(text, encoding="utf-8")
         print(f"copied  {source.relative_to(ROOT)} -> wiki/{page}")
 
-    (WIKI / "Metrics-Reference.md").write_text(
-        build_metrics_page(registry), encoding="utf-8"
-    )
+    metrics_md = build_metrics_page(registry)
+    (WIKI / "Metrics-Reference.md").write_text(metrics_md, encoding="utf-8")
     print("generated wiki/Metrics-Reference.md")
+
+    docs_metrics = ROOT / "docs" / "metrics.md"
+    docs_metrics.write_text(
+        metrics_md.replace("# Metrics Reference", "# ProtGauge Metrics Reference", 1),
+        encoding="utf-8",
+    )
+    print("generated docs/metrics.md")
 
     (WIKI / "Presets.md").write_text(build_presets_page(registry), encoding="utf-8")
     print("generated wiki/Presets.md")
