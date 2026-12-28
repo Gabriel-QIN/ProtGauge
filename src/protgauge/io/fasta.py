@@ -4,6 +4,7 @@ FASTA reader / writer.
 Returns a list of (header, sequence) tuples.
 Sequences are uppercase and whitespace-stripped.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

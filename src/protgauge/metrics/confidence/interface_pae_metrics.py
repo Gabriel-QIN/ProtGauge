@@ -3,6 +3,7 @@ Interface PAE metrics: predicted alignment error metrics for interface regions.
 
 - confidence.interface_pae_matrix: Cross-chain PAE matrix for interface
 """
+
 from __future__ import annotations
 
 import numpy as np

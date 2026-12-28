@@ -8,6 +8,7 @@ GDT measures the percentage of correctly modeled residues under distance thresho
 Ported from PXMeter and CASP evaluation protocols.
 License: Adapter code MIT; upstream PXMeter Apache-2.0.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -21,10 +22,10 @@ from protgauge.geometry.alignment import superpose
 def _paired_ca_coords(ctx: EvaluationContext) -> tuple[np.ndarray, np.ndarray]:
     """Extract paired Cα coordinates using chain mapping."""
     from protgauge.geometry.mapping import chain_mapping
-    
+
     mapping = chain_mapping(ctx.structure, ctx.reference)
     mob_coords, ref_coords = [], []
-    
+
     for chain_m in ctx.structure.get_chains():
         chain_r_id = mapping.get(chain_m.id)
         if chain_r_id is None:
@@ -33,53 +34,53 @@ def _paired_ca_coords(ctx: EvaluationContext) -> tuple[np.ndarray, np.ndarray]:
             chain_r = ctx.reference[0][chain_r_id]
         except (KeyError, TypeError):
             continue
-        
+
         res_m = {r.id[1]: r for r in chain_m.get_residues() if r.id[0] == " "}
         res_r = {r.id[1]: r for r in chain_r.get_residues() if r.id[0] == " "}
-        
+
         for seqnum in sorted(set(res_m) & set(res_r)):
             if "CA" in res_m[seqnum] and "CA" in res_r[seqnum]:
                 mob_coords.append(res_m[seqnum]["CA"].coord)
                 ref_coords.append(res_r[seqnum]["CA"].coord)
-    
+
     if not mob_coords:
         raise ValueError("No paired Cα atoms found between structure and reference")
-    
+
     return np.asarray(mob_coords, dtype=float), np.asarray(ref_coords, dtype=float)
 
 
 def _gdt_score(coords_pred: np.ndarray, coords_ref: np.ndarray, thresholds: list[float]) -> float:
     """
     Compute GDT score for given thresholds.
-    
+
     Parameters
     ----------
     coords_pred, coords_ref : ndarray, shape (N, 3)
         Paired Cα coordinates
     thresholds : list[float]
         Distance cutoffs in Angstroms
-    
+
     Returns
     -------
     float : GDT score (0-100)
     """
     if coords_pred.shape != coords_ref.shape or len(coords_pred) == 0:
         raise ValueError("Coordinate arrays must have matching non-zero length")
-    
+
     # Superpose
     R, t, _ = superpose(coords_pred, coords_ref)
     rotated = coords_pred @ R.T + (coords_ref.mean(0) - coords_pred.mean(0) @ R.T)
-    
+
     # Compute distances after superposition
     distances = np.sqrt(((rotated - coords_ref) ** 2).sum(axis=1))
-    
+
     # Count residues within each threshold
     n_total = len(distances)
     percentages = []
     for cutoff in thresholds:
         n_within = (distances <= cutoff).sum()
         percentages.append(100.0 * n_within / n_total)
-    
+
     # GDT is the average percentage
     return float(np.mean(percentages))
 
@@ -101,7 +102,7 @@ def _gdt_score(coords_pred: np.ndarray, coords_ref: np.ndarray, thresholds: list
 def gdt_ts(ctx: EvaluationContext) -> float:
     """
     GDT-TS (Total Score): average percentage of Cα within 1, 2, 4, 8 Å.
-    
+
     Range: 0-100, higher is better.
     GDT_TS > 50 indicates good model quality.
     """
@@ -126,7 +127,7 @@ def gdt_ts(ctx: EvaluationContext) -> float:
 def gdt_ha(ctx: EvaluationContext) -> float:
     """
     GDT-HA (High Accuracy): average percentage of Cα within 0.5, 1, 2, 4 Å.
-    
+
     Range: 0-100, higher is better.
     More stringent than GDT-TS; used for high-accuracy assessment.
     """

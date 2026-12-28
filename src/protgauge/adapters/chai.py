@@ -4,6 +4,7 @@ Parses Chai-1 confidence outputs.
 License: Adapter code MIT; Chai-1 see upstream license.
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import json
@@ -28,7 +29,7 @@ def load_chai_confidence(json_path: str | Path) -> ConfidenceRecord:
     ConfidenceRecord.
     """
     json_path = Path(json_path)
-    with open(json_path, "r", encoding="utf-8") as f:
+    with open(json_path, encoding="utf-8") as f:
         data = json.load(f)
 
     plddt = np.array(data.get("plddt", []), dtype=float)
@@ -41,10 +42,7 @@ def load_chai_confidence(json_path: str | Path) -> ConfidenceRecord:
 
     chain_map = {"A": list(range(len(plddt)))}
     if "chains" in data:
-        chain_map = {
-            ch["id"]: ch.get("indices", list(range(len(plddt))))
-            for ch in data["chains"]
-        }
+        chain_map = {ch["id"]: ch.get("indices", list(range(len(plddt)))) for ch in data["chains"]}
 
     return ConfidenceRecord(
         plddt=plddt,

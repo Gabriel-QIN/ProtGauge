@@ -3,6 +3,7 @@
 Approach ported from: PXMeter (Apache-2.0) nucleic-acid chain handling.
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -85,7 +86,7 @@ def na_backbone_rmsd(ctx: EvaluationContext) -> float:
         raise MissingInputError("reference")
 
     pred = _phosphate_atoms(ctx.structure)
-    ref  = _phosphate_atoms(ctx.reference)
+    ref = _phosphate_atoms(ctx.reference)
 
     if len(pred) == 0 or len(ref) == 0:
         raise MissingInputError("no nucleic-acid phosphate atoms found")
@@ -95,4 +96,5 @@ def na_backbone_rmsd(ctx: EvaluationContext) -> float:
         return 0.0 if n else float("nan")
 
     from protgauge.geometry.alignment import rmsd_after_superpose
+
     return float(rmsd_after_superpose(pred[:n], ref[:n]))

@@ -46,6 +46,7 @@ Provenance
   as "entropy-window low-complexity heuristic" to avoid over-claiming parity
   with SEG).
 """
+
 from __future__ import annotations
 
 import math
@@ -58,10 +59,26 @@ from protgauge.core.registry import register_metric
 # Kyte & Doolittle (1982) hydropathy scale; residues with a strictly positive
 # score are classified "hydrophobic" for the purposes of this fraction.
 _KD_SCALE = {
-    "A": 1.8, "R": -4.5, "N": -3.5, "D": -3.5, "C": 2.5,
-    "Q": -3.5, "E": -3.5, "G": -0.4, "H": -3.2, "I": 4.5,
-    "L": 3.8, "K": -3.9, "M": 1.9, "F": 2.8, "P": -1.6,
-    "S": -0.8, "T": -0.7, "W": -0.9, "Y": -1.3, "V": 4.2,
+    "A": 1.8,
+    "R": -4.5,
+    "N": -3.5,
+    "D": -3.5,
+    "C": 2.5,
+    "Q": -3.5,
+    "E": -3.5,
+    "G": -0.4,
+    "H": -3.2,
+    "I": 4.5,
+    "L": 3.8,
+    "K": -3.9,
+    "M": 1.9,
+    "F": 2.8,
+    "P": -1.6,
+    "S": -0.8,
+    "T": -0.7,
+    "W": -0.9,
+    "Y": -1.3,
+    "V": 4.2,
 }
 _HYDROPHOBIC_RESIDUES = frozenset(aa for aa, score in _KD_SCALE.items() if score > 0)
 
@@ -221,7 +238,9 @@ def sequence_entropy(ctx: EvaluationContext) -> float:
         source="Wootton & Federhen (1993) Comput Chem 17:149-163 (entropy-window heuristic, not SEG itself)",
     )
 )
-def low_complexity_fraction(ctx: EvaluationContext, window: int = 12, entropy_threshold: float = 2.0) -> float:
+def low_complexity_fraction(
+    ctx: EvaluationContext, window: int = 12, entropy_threshold: float = 2.0
+) -> float:
     seq = _get_sequence(ctx).upper()
     n = len(seq)
     if n == 0:
@@ -233,7 +252,7 @@ def low_complexity_fraction(ctx: EvaluationContext, window: int = 12, entropy_th
 
     flagged = [False] * n
     for start in range(0, n - window + 1):
-        sub = seq[start:start + window]
+        sub = seq[start : start + window]
         counts: dict[str, int] = {}
         for aa in sub:
             counts[aa] = counts.get(aa, 0) + 1

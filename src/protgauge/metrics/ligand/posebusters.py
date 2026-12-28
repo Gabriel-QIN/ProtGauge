@@ -4,13 +4,13 @@ PoseBusters bridge: physical validity checks for small-molecule poses.
 Wraps PoseBusters (BSD-3-Clause, github.com/maabuu/posebusters).
 Returns individual check results as a dict metric.
 """
+
 from __future__ import annotations
 
 from protgauge.core.context import EvaluationContext
 from protgauge.core.exceptions import DependencyNotInstalledError
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
-from protgauge.core.result import MetricResult
 
 
 @register_metric(
@@ -67,8 +67,11 @@ def _run_posebusters(ctx: EvaluationContext):
         return df
     except TypeError:
         # Older API: bust takes a file path
-        import tempfile, os
+        import os
+        import tempfile
+
         from rdkit.Chem import AllChem
+
         with tempfile.NamedTemporaryFile(suffix=".sdf", delete=False) as tmp:
             path = tmp.name
         try:

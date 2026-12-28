@@ -4,6 +4,7 @@ Parses Boltz-1 confidence outputs (similar to AF2 format).
 License: Adapter code MIT; Boltz-1 MIT.
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import json
@@ -33,7 +34,7 @@ def load_boltz_confidence(
     ConfidenceRecord.
     """
     json_path = Path(json_path)
-    with open(json_path, "r", encoding="utf-8") as f:
+    with open(json_path, encoding="utf-8") as f:
         data = json.load(f)
 
     plddt = np.array(data.get("plddt", []), dtype=float)

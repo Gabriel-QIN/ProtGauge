@@ -1,13 +1,19 @@
 """Verify developability presets resolve to real, registered metrics."""
+
 from __future__ import annotations
 
 import pytest
 
 from protgauge.core.registry import get_registry
-from protgauge.presets import load_preset, list_presets
 
 # Importing the developability metric modules registers them.
-from protgauge.metrics.developability import physicochemical, surface, liabilities, disulfide  # noqa: F401
+from protgauge.metrics.developability import (  # noqa: F401
+    disulfide,
+    liabilities,
+    physicochemical,
+    surface,
+)
+from protgauge.presets import list_presets, load_preset
 
 
 @pytest.mark.parametrize(

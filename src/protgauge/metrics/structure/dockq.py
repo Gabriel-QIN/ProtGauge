@@ -3,6 +3,7 @@ DockQ metric (Bjerrum & Bhardwaj 2017; Olofsson et al. 2023 v2).
 
 Fnat + iRMSD + LRMSD combined score, ported from PXMeter (Apache-2.0).
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -11,7 +12,7 @@ from protgauge.core.context import EvaluationContext
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
 from protgauge.geometry.alignment import rmsd_after_superpose
-from protgauge.geometry.mapping import chain_mapping, atom_mapping
+from protgauge.geometry.mapping import chain_mapping
 
 
 def _get_chain_ca(structure, chain_ids: tuple[str, ...]) -> np.ndarray:
@@ -97,9 +98,7 @@ def compute_dockq(
                 mob_int.append(r["CA"].coord)
     n_int = min(len(mob_int), len(ref_int))
     if n_int >= 3:
-        irmsd = rmsd_after_superpose(
-            np.asarray(mob_int[:n_int]), np.asarray(ref_int[:n_int])
-        )
+        irmsd = rmsd_after_superpose(np.asarray(mob_int[:n_int]), np.asarray(ref_int[:n_int]))
     else:
         irmsd = 0.0
 
@@ -113,11 +112,7 @@ def compute_dockq(
         lrmsd = 0.0
 
     # DockQ formula
-    dockq = (
-        fnat
-        + 1.0 / (1.0 + (irmsd / 1.5) ** 2)
-        + 1.0 / (1.0 + (lrmsd / 8.5) ** 2)
-    ) / 3.0
+    dockq = (fnat + 1.0 / (1.0 + (irmsd / 1.5) ** 2) + 1.0 / (1.0 + (lrmsd / 8.5) ** 2)) / 3.0
 
     return {"fnat": fnat, "irmsd": irmsd, "lrmsd": lrmsd, "dockq": dockq}
 

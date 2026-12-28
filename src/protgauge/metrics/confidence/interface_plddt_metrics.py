@@ -6,6 +6,7 @@ Interface pLDDT metrics: confidence for interface regions and functional sites.
 - confidence.motif_plddt: Average pLDDT in functional motif
 - confidence.lis: Local Interaction Score (interface quality metric)
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -120,13 +121,19 @@ def pocket_plddt(ctx: EvaluationContext) -> float:
     # Try ligand_indices first
     ligand_indices = getattr(ctx.confidence, "ligand_indices", None)
     if ligand_indices is not None:
-        idx = list(ligand_indices) if isinstance(ligand_indices, (list, tuple)) else [ligand_indices]
+        idx = (
+            list(ligand_indices) if isinstance(ligand_indices, (list, tuple)) else [ligand_indices]
+        )
         return float(plddt[idx].mean())
 
     # Fall back to binding_pocket_residues
     pocket_residues = getattr(ctx.confidence, "binding_pocket_residues", None)
     if pocket_residues is not None:
-        idx = list(pocket_residues) if isinstance(pocket_residues, (list, tuple)) else [pocket_residues]
+        idx = (
+            list(pocket_residues)
+            if isinstance(pocket_residues, (list, tuple))
+            else [pocket_residues]
+        )
         return float(plddt[idx].mean())
 
     raise ValueError(

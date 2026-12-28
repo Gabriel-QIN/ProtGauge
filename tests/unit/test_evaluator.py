@@ -1,9 +1,10 @@
 """Unit tests for the evaluator."""
+
 from __future__ import annotations
 
 import pytest
 
-from protgauge.core import Evaluator, MetricRegistry, EvaluationContext, MetricResult
+from protgauge.core import EvaluationContext, Evaluator, MetricRegistry, MetricResult
 
 
 def test_evaluator_resolve_metric_names():

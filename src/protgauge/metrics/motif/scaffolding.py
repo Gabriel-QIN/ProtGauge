@@ -6,6 +6,7 @@ Ported from Scaffold-Lab and MotifBench.
 
 License: Adapter code MIT; upstream Scaffold-Lab MIT.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -27,10 +28,10 @@ def _get_motif_coords(structure, motif_residues: list[tuple[str, int]]):
                 coords.append(residue["CA"].coord)
         except (KeyError, TypeError):
             continue
-    
+
     if not coords:
-        raise ValueError(f"No motif residues found")
-    
+        raise ValueError("No motif residues found")
+
     return np.asarray(coords, dtype=float)
 
 
@@ -51,23 +52,25 @@ def _get_motif_coords(structure, motif_residues: list[tuple[str, int]]):
 def motif_rmsd(ctx: EvaluationContext) -> float:
     """
     RMSD of motif residues after superposition.
-    
+
     Motif residues defined in ctx.motif as list of (chain_id, res_num) tuples.
     Low RMSD (<1Å) indicates well-preserved functional site.
     """
     if ctx.motif is None:
         raise ValueError("motif.motif_rmsd requires motif specification")
-    
+
     motif_residues = ctx.metadata.get("motif_residues")
     if not motif_residues:
-        raise ValueError("motif.motif_rmsd requires metadata['motif_residues'] as list of (chain, resnum)")
-    
+        raise ValueError(
+            "motif.motif_rmsd requires metadata['motif_residues'] as list of (chain, resnum)"
+        )
+
     pred_coords = _get_motif_coords(ctx.structure, motif_residues)
     ref_coords = _get_motif_coords(ctx.reference, motif_residues)
-    
+
     if pred_coords.shape != ref_coords.shape:
         raise ValueError(f"Motif coordinate mismatch: {pred_coords.shape} vs {ref_coords.shape}")
-    
+
     return rmsd_after_superpose(pred_coords, ref_coords)
 
 
@@ -88,40 +91,41 @@ def motif_rmsd(ctx: EvaluationContext) -> float:
 def motif_lddt(ctx: EvaluationContext) -> float:
     """
     LDDT score for motif region.
-    
+
     LDDT measures local geometry preservation (distances within 15Å).
     Score range 0-1, higher is better.
     """
     motif_residues = ctx.metadata.get("motif_residues")
     if not motif_residues:
         raise ValueError("motif.motif_lddt requires metadata['motif_residues']")
-    
+
     pred_coords = _get_motif_coords(ctx.structure, motif_residues)
     ref_coords = _get_motif_coords(ctx.reference, motif_residues)
-    
+
     if pred_coords.shape != ref_coords.shape:
-        raise ValueError(f"Motif coordinate mismatch")
-    
+        raise ValueError("Motif coordinate mismatch")
+
     # Simplified LDDT: fraction of preserved distances within thresholds
     n = len(pred_coords)
     if n < 2:
         return 1.0
-    
+
     # Compute all pairwise distances
     from scipy.spatial.distance import pdist, squareform
+
     pred_dist = squareform(pdist(pred_coords))
     ref_dist = squareform(pdist(ref_coords))
-    
+
     # Count preserved distances (thresholds: 0.5, 1, 2, 4 Å)
     thresholds = [0.5, 1.0, 2.0, 4.0]
     n_pairs = n * (n - 1) // 2
     scores = []
-    
+
     for cutoff in thresholds:
         diff = np.abs(pred_dist - ref_dist)
         preserved = (diff <= cutoff).sum() / 2  # Divide by 2 (symmetric matrix)
         scores.append(preserved / n_pairs)
-    
+
     return float(np.mean(scores))
 
 

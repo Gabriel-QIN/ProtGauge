@@ -3,6 +3,7 @@
 Ported from: Scaffold-Lab (MIT) and MotifBench.
 License: MIT (Scaffold-Lab); see THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -67,7 +68,7 @@ def motif_rmsd(ctx: EvaluationContext) -> float:
         raise MissingInputError("motif.residue_ids")
 
     pred = _motif_coords(ctx.structure, residue_ids, backbone_only=True)
-    ref  = _motif_coords(ctx.reference,  residue_ids, backbone_only=True)
+    ref = _motif_coords(ctx.reference, residue_ids, backbone_only=True)
 
     if len(pred) == 0 or len(ref) == 0:
         raise MissingInputError("no motif backbone atoms found")
@@ -124,7 +125,7 @@ def motif_heavyatom_rmsd(ctx: EvaluationContext) -> float:
         raise MissingInputError("motif.residue_ids")
 
     pred = _motif_coords(ctx.structure, residue_ids, backbone_only=False)
-    ref  = _motif_coords(ctx.reference,  residue_ids, backbone_only=False)
+    ref = _motif_coords(ctx.reference, residue_ids, backbone_only=False)
 
     if len(pred) == 0 or len(ref) == 0:
         raise MissingInputError("no motif heavy atoms found")

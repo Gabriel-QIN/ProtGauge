@@ -5,6 +5,7 @@ confidence.mean_plddt – mean predicted local distance difference test
 confidence.per_residue_plddt – one value per residue
 confidence.min_plddt – minimum over a sliding window (default: whole chain)
 """
+
 from __future__ import annotations
 
 import numpy as np

@@ -15,10 +15,10 @@ Tests cover:
 - confidence.native_ranking_score
 - confidence.interface_pae_matrix
 """
+
 from __future__ import annotations
 
 import numpy as np
-import pytest
 
 from protgauge.adapters import ConfidenceRecord
 from protgauge.core.context import EvaluationContext
@@ -117,12 +117,14 @@ class TestInterfacePlddt:
         from protgauge.metrics.confidence.interface_plddt_metrics import interface_plddt
 
         plddt = np.array([80.0, 85.0, 90.0, 95.0])
-        pae = np.array([
-            [0.0, 2.0, 15.0, 20.0],
-            [2.0, 0.0, 15.0, 20.0],
-            [15.0, 15.0, 0.0, 2.0],
-            [20.0, 20.0, 2.0, 0.0],
-        ])
+        pae = np.array(
+            [
+                [0.0, 2.0, 15.0, 20.0],
+                [2.0, 0.0, 15.0, 20.0],
+                [15.0, 15.0, 0.0, 2.0],
+                [20.0, 20.0, 2.0, 0.0],
+            ]
+        )
         conf = ConfidenceRecord(plddt=plddt, pae=pae, model_name="test")
         conf.chain_to_residue_indices = {"A": [0, 1], "B": [2, 3]}
         ctx = EvaluationContext(
@@ -143,12 +145,14 @@ class TestInterfacePlddt:
         from protgauge.metrics.confidence.interface_plddt_metrics import interface_plddt
 
         plddt = np.array([80.0, 85.0, 90.0, 95.0])
-        pae = np.array([
-            [0.0, 20.0, 20.0, 20.0],
-            [20.0, 0.0, 20.0, 20.0],
-            [20.0, 20.0, 0.0, 20.0],
-            [20.0, 20.0, 20.0, 0.0],
-        ])
+        pae = np.array(
+            [
+                [0.0, 20.0, 20.0, 20.0],
+                [20.0, 0.0, 20.0, 20.0],
+                [20.0, 20.0, 0.0, 20.0],
+                [20.0, 20.0, 20.0, 0.0],
+            ]
+        )
         conf = ConfidenceRecord(plddt=plddt, pae=pae, model_name="test")
         conf.chain_to_residue_indices = {"A": [0, 1], "B": [2, 3]}
         ctx = EvaluationContext(
@@ -280,12 +284,14 @@ class TestInterfacePaeMatrix:
             interface_pae_matrix,
         )
 
-        pae = np.array([
-            [0.0, 2.0, 15.0, 20.0],
-            [2.0, 0.0, 15.0, 20.0],
-            [15.0, 15.0, 0.0, 2.0],
-            [20.0, 20.0, 2.0, 0.0],
-        ])
+        pae = np.array(
+            [
+                [0.0, 2.0, 15.0, 20.0],
+                [2.0, 0.0, 15.0, 20.0],
+                [15.0, 15.0, 0.0, 2.0],
+                [20.0, 20.0, 2.0, 0.0],
+            ]
+        )
         conf = ConfidenceRecord(
             plddt=np.array([80.0, 85.0, 90.0, 95.0]),
             pae=pae,
@@ -316,12 +322,14 @@ class TestLisMetric:
         from protgauge.metrics.confidence.interface_plddt_metrics import lis
 
         plddt = np.array([85.0, 90.0, 88.0, 92.0])
-        pae = np.array([
-            [0.0, 2.0, 2.0, 3.0],
-            [2.0, 0.0, 2.0, 3.0],
-            [2.0, 2.0, 0.0, 2.0],
-            [3.0, 3.0, 2.0, 0.0],
-        ])
+        pae = np.array(
+            [
+                [0.0, 2.0, 2.0, 3.0],
+                [2.0, 0.0, 2.0, 3.0],
+                [2.0, 2.0, 0.0, 2.0],
+                [3.0, 3.0, 2.0, 0.0],
+            ]
+        )
         conf = ConfidenceRecord(plddt=plddt, pae=pae, model_name="test")
         conf.chain_to_residue_indices = {"A": [0, 1], "B": [2, 3]}
         ctx = EvaluationContext(
@@ -341,12 +349,14 @@ class TestLisMetric:
         from protgauge.metrics.confidence.interface_plddt_metrics import lis
 
         plddt = np.array([50.0, 55.0, 52.0, 56.0])
-        pae = np.array([
-            [0.0, 2.0, 2.0, 3.0],
-            [2.0, 0.0, 2.0, 3.0],
-            [2.0, 2.0, 0.0, 2.0],
-            [3.0, 3.0, 2.0, 0.0],
-        ])
+        pae = np.array(
+            [
+                [0.0, 2.0, 2.0, 3.0],
+                [2.0, 0.0, 2.0, 3.0],
+                [2.0, 2.0, 0.0, 2.0],
+                [3.0, 3.0, 2.0, 0.0],
+            ]
+        )
         conf = ConfidenceRecord(plddt=plddt, pae=pae, model_name="test")
         conf.chain_to_residue_indices = {"A": [0, 1], "B": [2, 3]}
         ctx = EvaluationContext(

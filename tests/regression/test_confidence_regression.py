@@ -2,10 +2,10 @@
 
 These tests verify consistency with upstream FoldMetrics reference values.
 """
+
 from __future__ import annotations
 
 import numpy as np
-import pytest
 
 from protgauge.adapters import ConfidenceRecord
 from protgauge.core.context import EvaluationContext
@@ -49,11 +49,13 @@ def test_pdockq_regression():
 def test_pae_interaction_regression():
     from protgauge.metrics.confidence.pae import pae_interaction
 
-    pae = np.array([
-        [0.0, 2.0, 4.0],
-        [2.0, 0.0, 6.0],
-        [4.0, 6.0, 0.0],
-    ])
+    pae = np.array(
+        [
+            [0.0, 2.0, 4.0],
+            [2.0, 0.0, 6.0],
+            [4.0, 6.0, 0.0],
+        ]
+    )
     conf = ConfidenceRecord(plddt=np.array([80, 80, 80]), pae=pae, model_name="test")
     ctx = EvaluationContext(
         sample_id="reg3",

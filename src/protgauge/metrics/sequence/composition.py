@@ -3,12 +3,13 @@ Sequence composition and physicochemical metrics (Biopython ProtParam).
 
 Ported in spirit from PXDesignBench / Scaffold-Lab sequence QC checks.
 """
+
 from __future__ import annotations
 
 from protgauge.core.context import EvaluationContext
+from protgauge.core.exceptions import DependencyNotInstalledError
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
-from protgauge.core.exceptions import DependencyNotInstalledError
 
 
 def _analysis(ctx: EvaluationContext):
@@ -34,6 +35,7 @@ def _analysis(ctx: EvaluationContext):
 )
 def length(ctx: EvaluationContext) -> float:
     from protgauge.core.exceptions import MissingInputError
+
     if not ctx.sequence:
         raise MissingInputError("sequence")
     return float(len(ctx.sequence))

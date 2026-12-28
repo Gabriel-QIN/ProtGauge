@@ -5,11 +5,8 @@ Implements constraint satisfaction and mechanism coverage metrics.
 Ported from: RFdiffusion2 constraint system.
 License: BSD-3-Clause; see THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
-
-from typing import Sequence
-
-import numpy as np
 
 from protgauge.core import EvaluationContext, MetricSpec, register_metric
 from protgauge.core.exceptions import MissingInputError
@@ -37,7 +34,7 @@ from protgauge.geometry.functional import FunctionalGeometry
 def constraint_satisfaction(ctx: EvaluationContext) -> float:
     """
     Fraction of geometric constraints satisfied.
-    
+
     Returns
     -------
     float
@@ -47,37 +44,37 @@ def constraint_satisfaction(ctx: EvaluationContext) -> float:
         raise MissingInputError("structure")
     if ctx.motif is None:
         raise MissingInputError("motif")
-    
+
     constraints: list[dict] = getattr(ctx.motif, "constraints", None)
     if not constraints:
         raise MissingInputError("motif.constraints")
-    
+
     n_satisfied = 0
     n_total = len(constraints)
-    
+
     for constraint in constraints:
         ctype = constraint.get("type")
         atoms_spec = constraint.get("atoms", [])
         min_val = constraint.get("min")
         max_val = constraint.get("max")
-        
+
         try:
             # Extract atom objects from structure
             atoms = []
             for chain, resseq, atom_name in atoms_spec:
                 residue = ctx.structure[0][chain][resseq]
                 atoms.append(residue[atom_name])
-            
+
             if ctype == "distance" and len(atoms) == 2:
                 dist = FunctionalGeometry.distance(atoms)
                 if min_val <= dist <= max_val:
                     n_satisfied += 1
-            
+
             elif ctype == "angle" and len(atoms) == 3:
                 angle = FunctionalGeometry.angle(atoms[0], atoms[1], atoms[2])
                 if min_val <= angle <= max_val:
                     n_satisfied += 1
-            
+
             elif ctype == "dihedral" and len(atoms) == 4:
                 dihedral = FunctionalGeometry.dihedral(atoms[0], atoms[1], atoms[2], atoms[3])
                 # Normalize dihedral to [-180, 180]
@@ -85,7 +82,7 @@ def constraint_satisfaction(ctx: EvaluationContext) -> float:
                     dihedral -= 360
                 elif dihedral < -180:
                     dihedral += 360
-                
+
                 # Check range (may wrap around -180/180)
                 if min_val <= max_val:
                     # Normal range
@@ -95,11 +92,11 @@ def constraint_satisfaction(ctx: EvaluationContext) -> float:
                     # Wrapping range (e.g., [-170, 170] wraps around)
                     if dihedral >= min_val or dihedral <= max_val:
                         n_satisfied += 1
-        
+
         except Exception:
             # Atom not found or other error; constraint not satisfied
             pass
-    
+
     satisfaction = float(n_satisfied / n_total) if n_total > 0 else 0.0
     return satisfaction
 
@@ -125,10 +122,10 @@ def constraint_satisfaction(ctx: EvaluationContext) -> float:
 def mechanism_coverage(ctx: EvaluationContext) -> float:
     """
     Fraction of known catalytic mechanism steps present in design.
-    
+
     Each step is marked as present if all required residues/atoms are found
     in the structure.
-    
+
     Returns
     -------
     float
@@ -138,29 +135,29 @@ def mechanism_coverage(ctx: EvaluationContext) -> float:
         raise MissingInputError("structure")
     if ctx.motif is None:
         raise MissingInputError("motif")
-    
+
     mechanism_steps: list[dict] = getattr(ctx.motif, "mechanism_steps", None)
     if not mechanism_steps:
         raise MissingInputError("motif.mechanism_steps")
-    
+
     n_implemented = 0
     n_total = len(mechanism_steps)
-    
+
     for step in mechanism_steps:
         # step format: {"name": str, "residues": [(chain, resseq), ...]}
         required_residues: list[tuple[str, int]] = step.get("residues", [])
-        
+
         # Check if all required residues exist
         all_present = True
         for chain, resseq in required_residues:
             try:
-                residue = ctx.structure[0][chain][resseq]
+                _ = ctx.structure[0][chain][resseq]
             except (KeyError, IndexError):
                 all_present = False
                 break
-        
+
         if all_present:
             n_implemented += 1
-    
+
     coverage = float(n_implemented / n_total) if n_total > 0 else 0.0
     return coverage

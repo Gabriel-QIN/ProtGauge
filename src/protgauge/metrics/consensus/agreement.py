@@ -4,6 +4,7 @@ Measures agreement across multiple structure predictions for the same sample.
 Ported from: FoldMetrics multi-model analysis (BSD-3-Clause).
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -80,9 +81,7 @@ def plddt_std(ctx: EvaluationContext) -> float:
     if not records or len(records) < 2:
         raise MissingInputError("consensus.confidence_records")
 
-    plddt_arrs = [
-        getattr(r, "plddt", None) for r in records
-    ]
+    plddt_arrs = [getattr(r, "plddt", None) for r in records]
     plddt_arrs = [a for a in plddt_arrs if a is not None]
     if len(plddt_arrs) < 2:
         raise MissingInputError("pLDDT arrays in confidence_records")

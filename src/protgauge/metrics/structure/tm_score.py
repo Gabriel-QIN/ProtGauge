@@ -1,6 +1,7 @@
 """
 TM-score metric (structure vs reference).
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -9,7 +10,7 @@ from protgauge.core.context import EvaluationContext
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
 from protgauge.geometry.alignment import tm_score as _tm_score
-from protgauge.geometry.mapping import chain_mapping, atom_mapping
+from protgauge.geometry.mapping import chain_mapping
 
 
 def _paired_ca(ctx: EvaluationContext):
@@ -48,7 +49,5 @@ def _paired_ca(ctx: EvaluationContext):
 )
 def tm_score(ctx: EvaluationContext) -> float:
     mob, ref = _paired_ca(ctx)
-    ref_len = sum(
-        1 for r in ctx.reference.get_residues() if r.id[0] == " " and "CA" in r
-    )
+    ref_len = sum(1 for r in ctx.reference.get_residues() if r.id[0] == " " and "CA" in r)
     return _tm_score(mob, ref, length=ref_len)

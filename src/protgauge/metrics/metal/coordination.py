@@ -3,6 +3,7 @@
 Ported from: FoldMetrics / RFdiffusion2 functional-atom analysis.
 License: BSD-3-Clause (FoldMetrics); see THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -14,14 +15,19 @@ from protgauge.core.exceptions import MissingInputError
 # helpers
 # ---------------------------------------------------------------------------
 
-_METAL_ELEMENTS = frozenset(
-    "ZN MG CA FE MN CO CU NI MO W".split()
-)
+_METAL_ELEMENTS = frozenset("ZN MG CA FE MN CO CU NI MO W".split())
 
 _COORDINATION_DISTANCES: dict[str, float] = {
-    "ZN": 2.3, "MG": 2.4, "CA": 2.8, "FE": 2.4,
-    "MN": 2.4, "CO": 2.3, "CU": 2.3, "NI": 2.3,
-    "MO": 2.5, "W":  2.5,
+    "ZN": 2.3,
+    "MG": 2.4,
+    "CA": 2.8,
+    "FE": 2.4,
+    "MN": 2.4,
+    "CO": 2.3,
+    "CU": 2.3,
+    "NI": 2.3,
+    "MO": 2.5,
+    "W": 2.5,
 }
 _DEFAULT_COORD_DIST = 2.5
 
@@ -60,6 +66,7 @@ def _coordinating_atoms(structure, metal_atom, cutoff: float) -> list:
 # ---------------------------------------------------------------------------
 # metrics
 # ---------------------------------------------------------------------------
+
 
 @register_metric(
     MetricSpec(
@@ -116,7 +123,7 @@ def coordination_rmsd(ctx: EvaluationContext) -> dict[str, float]:
         raise MissingInputError("reference")
 
     pred_metals = _get_metal_atoms(ctx.structure)
-    ref_metals  = _get_metal_atoms(ctx.reference)
+    ref_metals = _get_metal_atoms(ctx.reference)
 
     if not pred_metals or not ref_metals:
         return {}
@@ -128,15 +135,14 @@ def coordination_rmsd(ctx: EvaluationContext) -> dict[str, float]:
 
         # match by element + residue name heuristic
         ref_match = next(
-            (a for a in ref_metals
-             if (a.element or "").upper() == elem),
+            (a for a in ref_metals if (a.element or "").upper() == elem),
             None,
         )
         if ref_match is None:
             continue
 
         pred_partners = [a for a, _ in _coordinating_atoms(ctx.structure, pred_atom, cutoff)]
-        ref_partners  = [a for a, _ in _coordinating_atoms(ctx.reference,  ref_match,  cutoff)]
+        ref_partners = [a for a, _ in _coordinating_atoms(ctx.reference, ref_match, cutoff)]
 
         # Align by atom name within common residue names
         common_names = {a.name for a in pred_partners} & {a.name for a in ref_partners}
@@ -147,7 +153,7 @@ def coordination_rmsd(ctx: EvaluationContext) -> dict[str, float]:
             [a.get_vector().get_array() for a in pred_partners if a.name in common_names]
         )
         ref_coords = np.array(
-            [a.get_vector().get_array() for a in ref_partners  if a.name in common_names]
+            [a.get_vector().get_array() for a in ref_partners if a.name in common_names]
         )
 
         n = min(len(pred_coords), len(ref_coords))

@@ -4,10 +4,13 @@ Usage::
 
     protgauge metrics list
     protgauge metrics info <metric_name>
-    protgauge score <predictions_dir> --metrics all
-    protgauge score <predictions_dir> --preset protein_binder
-    protgauge score <predictions_dir> --reference native.cif --metrics structure.*
+    protgauge score <predictions_dir> --preset monomer --output results.csv
+    protgauge benchmark <input_dir_or_manifest> --preset benchmark_default --output-dir results/
+    protgauge rank results.csv --metric confidence.mean_plddt --top 20
+    protgauge stats results.csv
+    protgauge report results.csv --output report.html
 """
+
 from __future__ import annotations
 
 import sys
@@ -29,6 +32,12 @@ from protgauge.core import get_registry
 from protgauge.presets import list_presets, load_preset
 
 
+def _split_chains(raw: str | None) -> tuple[str, ...]:
+    if not raw:
+        return ()
+    return tuple(c.strip() for c in raw.replace(";", ",").split(",") if c.strip())
+
+
 @click.group()
 @click.version_option(version=__version__, prog_name="ProtGauge")
 def main():
@@ -39,6 +48,7 @@ def main():
 # ---------------------------------------------------------------------------
 # metrics subcommands
 # ---------------------------------------------------------------------------
+
 
 @main.group()
 def metrics():
@@ -65,7 +75,6 @@ def metrics_list(category: str | None, tags: str | None):
         click.echo("No metrics found matching criteria.")
         return
 
-    # Group by category
     by_cat: dict[str, list] = {}
     for spec in specs:
         by_cat.setdefault(spec.category, []).append(spec)
@@ -76,7 +85,7 @@ def metrics_list(category: str | None, tags: str | None):
             direction = {"higher_better": "↑", "lower_better": "↓", "none": "-"}.get(
                 spec.direction, ""
             )
-            click.echo(f"  {spec.name:40} {direction:2} {spec.description}")
+            click.echo(f"  {spec.name:42} {direction:2} {spec.description}")
 
 
 @metrics.command(name="info")
@@ -108,169 +117,294 @@ def metrics_info(metric_name: str):
 # score command
 # ---------------------------------------------------------------------------
 
+
 @main.command()
 @click.argument("predictions", type=click.Path(exists=True))
-@click.option("--metrics", help="Comma-separated metric names or 'all'")
-@click.option("--preset", help="Preset name (e.g., protein_binder, monomer)")
-@click.option("--reference", type=click.Path(exists=True), help="Reference structure for comparison")
-@click.option("--output", "-o", type=click.Path(), help="Output CSV path (default: results.csv)")
+@click.option("--metrics", "metrics_arg", help="Comma-separated metric names, patterns, or 'all'")
+@click.option("--preset", help="Preset name (e.g., protein_binder, monomer, benchmark_default)")
+@click.option("--reference", type=click.Path(exists=True), help="Single reference structure")
+@click.option(
+    "--reference-dir",
+    type=click.Path(exists=True),
+    help="Directory of reference structures matched by stem",
+)
+@click.option(
+    "--confidence-dir", type=click.Path(exists=True), help="Directory of confidence JSON files"
+)
+@click.option("--binder-chains", help="Comma-separated binder chain IDs (e.g., A)")
+@click.option("--target-chains", help="Comma-separated target chain IDs (e.g., B,C)")
+@click.option("--workers", default=1, show_default=True, type=int, help="Parallel worker threads")
+@click.option(
+    "--recursive/--no-recursive", default=True, show_default=True, help="Scan subdirectories"
+)
+@click.option(
+    "--output", "-o", type=click.Path(), help="Output long CSV path (default: results.csv)"
+)
+@click.option(
+    "--wide-output", type=click.Path(), help="Optional wide CSV path (one row per sample)"
+)
 @click.option("--plugin", multiple=True, help="Path to custom metrics plugin file")
 def score(
     predictions: str,
-    metrics: str | None,
+    metrics_arg: str | None,
     preset: str | None,
     reference: str | None,
+    reference_dir: str | None,
+    confidence_dir: str | None,
+    binder_chains: str | None,
+    target_chains: str | None,
+    workers: int,
+    recursive: bool,
     output: str | None,
+    wide_output: str | None,
     plugin: tuple[str, ...],
 ):
     """
-    Batch evaluate predictions in PREDICTIONS directory.
-
-    PREDICTIONS can be a directory (will scan for PDB/CIF files) or a single structure file.
+    Batch evaluate predictions in PREDICTIONS directory or manifest file.
     """
-    from protgauge import evaluate, load_metrics
-    from protgauge.io import read_structure
+    from protgauge import load_metrics
+    from protgauge.benchmark import evaluate_benchmark
 
-    # Load custom plugins
     if plugin:
-        for p in plugin:
-            load_metrics(extra_paths=[p])
+        load_metrics(extra_paths=list(plugin))
 
-    # Resolve metric names
-    metric_names: list[str] = []
     if preset:
-        pr = load_preset(preset)
-        metric_names = list(pr.metrics)
-        click.echo(f"Using preset {preset!r} with {len(metric_names)} metrics.")
-    elif metrics:
-        if metrics.lower() == "all":
-            registry = get_registry()
-            registry.discover()
-            metric_names = [s.name for s in registry.list()]
-        else:
-            metric_names = [m.strip() for m in metrics.split(",")]
+        selection: str | list[str] = preset
+        click.echo(f"Using preset {preset!r}.")
+    elif metrics_arg:
+        selection = (
+            "all"
+            if metrics_arg.strip().lower() == "all"
+            else [m.strip() for m in metrics_arg.split(",") if m.strip()]
+        )
     else:
         click.echo("Error: must specify --metrics or --preset.", err=True)
         sys.exit(1)
 
-    # Collect prediction files
-    pred_path = Path(predictions)
-    if pred_path.is_dir():
-        files = list(pred_path.glob("*.pdb")) + list(pred_path.glob("*.cif"))
-    else:
-        files = [pred_path]
+    res = evaluate_benchmark(
+        predictions,
+        metrics=selection,
+        reference=reference,
+        reference_dir=reference_dir,
+        confidence_dir=confidence_dir,
+        binder_chains=_split_chains(binder_chains),
+        target_chains=_split_chains(target_chains),
+        n_workers=workers,
+        recursive=recursive,
+    )
 
-    if not files:
-        click.echo(f"No structure files found in {predictions}", err=True)
-        sys.exit(1)
-
-    click.echo(f"Found {len(files)} structure(s) to evaluate.")
-
-    # Load reference if provided
-    ref_struct = None
-    if reference:
-        ref_struct = read_structure(reference)
-        click.echo(f"Loaded reference: {reference}")
-
-    # Evaluate each
-    results = []
-    for fpath in files:
-        sample_id = fpath.stem
-        structure = read_structure(fpath)
-        # TODO: also load confidence JSON if available
-        try:
-            res = evaluate(
-                sample_id=sample_id,
-                structure=structure,
-                reference=ref_struct,
-                metrics=metric_names,
-            )
-            results.extend(res)
-        except Exception as e:
-            click.echo(f"Error evaluating {fpath.name}: {e}", err=True)
-
-    # Write output
-    if not results:
+    if res.long_df.empty:
         click.echo("No results collected.", err=True)
         sys.exit(1)
 
-    df = pd.DataFrame([r.__dict__ for r in results])
     out_path = output or "results.csv"
-    df.to_csv(out_path, index=False)
-    click.echo(f"Wrote {len(results)} results to {out_path}")
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    res.long_df.to_csv(out_path, index=False)
+    click.echo(
+        f"Evaluated {len(res.samples)} sample(s). Wrote {len(res.long_df)} rows to {out_path}"
+    )
+
+    if wide_output:
+        Path(wide_output).parent.mkdir(parents=True, exist_ok=True)
+        res.wide_df.to_csv(wide_output, index=False)
+        click.echo(f"Wrote wide table ({len(res.wide_df)} rows) to {wide_output}")
 
 
 # ---------------------------------------------------------------------------
-# rank command (placeholder)
+# benchmark command
 # ---------------------------------------------------------------------------
+
+
+@main.command()
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option("--metrics", "metrics_arg", help="Comma-separated metric names, patterns, or 'all'")
+@click.option(
+    "--preset", default=None, help="Preset name (default: benchmark_default when --metrics omitted)"
+)
+@click.option(
+    "--reference", type=click.Path(exists=True), help="Single reference structure for all samples"
+)
+@click.option(
+    "--reference-dir",
+    type=click.Path(exists=True),
+    help="Directory of reference structures matched by stem",
+)
+@click.option(
+    "--confidence-dir", type=click.Path(exists=True), help="Directory of confidence JSON files"
+)
+@click.option("--binder-chains", help="Comma-separated binder chain IDs")
+@click.option("--target-chains", help="Comma-separated target chain IDs")
+@click.option(
+    "--multi-method", is_flag=True, help="Treat immediate subdirectories as distinct methods"
+)
+@click.option("--workers", default=1, show_default=True, type=int, help="Parallel worker threads")
+@click.option(
+    "--recursive/--no-recursive", default=True, show_default=True, help="Scan subdirectories"
+)
+@click.option(
+    "--output-dir",
+    "-o",
+    default="benchmark_results",
+    show_default=True,
+    type=click.Path(),
+    help="Directory for output tables and report",
+)
+@click.option("--no-html", is_flag=True, help="Skip HTML report generation")
+@click.option("--plugin", multiple=True, help="Path to custom metrics plugin file")
+def benchmark(
+    input_path: str,
+    metrics_arg: str | None,
+    preset: str | None,
+    reference: str | None,
+    reference_dir: str | None,
+    confidence_dir: str | None,
+    binder_chains: str | None,
+    target_chains: str | None,
+    multi_method: bool,
+    workers: int,
+    recursive: bool,
+    output_dir: str,
+    no_html: bool,
+    plugin: tuple[str, ...],
+):
+    """Run batch benchmark evaluation and write long/wide CSV, summary, and HTML report."""
+    from protgauge import load_metrics
+    from protgauge.benchmark import evaluate_benchmark
+
+    if plugin:
+        load_metrics(extra_paths=list(plugin))
+
+    if metrics_arg:
+        selection: str | list[str] = (
+            "all"
+            if metrics_arg.strip().lower() == "all"
+            else [m.strip() for m in metrics_arg.split(",") if m.strip()]
+        )
+    else:
+        selection = preset or "benchmark_default"
+
+    res = evaluate_benchmark(
+        input_path,
+        metrics=selection,
+        output_dir=output_dir,
+        reference=reference,
+        reference_dir=reference_dir,
+        confidence_dir=confidence_dir,
+        binder_chains=_split_chains(binder_chains),
+        target_chains=_split_chains(target_chains),
+        n_workers=workers,
+        multi_method=multi_method,
+        recursive=recursive,
+        html_report=not no_html,
+    )
+
+    click.echo(f"Benchmark complete: {len(res.samples)} sample(s), {len(res.long_df)} metric rows.")
+    click.echo(f"Outputs written to: {output_dir}")
+    if not res.summary_df.empty:
+        ok_summary = res.summary_df[res.summary_df["n_ok"] > 0]
+        if not ok_summary.empty:
+            click.echo("\nSummary (metrics with ok values):")
+            for _, row in ok_summary.head(20).iterrows():
+                click.echo(
+                    f"  [{row['method']}] {row['metric_name']:38} "
+                    f"mean={row['mean']:8.3f} std={row['std']:7.3f} "
+                    f"ok={int(row['n_ok'])}/{int(row['n_total'])}"
+                )
+
+
+# ---------------------------------------------------------------------------
+# rank command
+# ---------------------------------------------------------------------------
+
 
 @main.command()
 @click.argument("results_csv", type=click.Path(exists=True))
 @click.option("--metric", required=True, help="Metric name to rank by")
-@click.option("--direction", type=click.Choice(["asc", "desc"]), default="desc")
-def rank(results_csv: str, metric: str, direction: str):
+@click.option("--direction", type=click.Choice(["asc", "desc"]), default="desc", show_default=True)
+@click.option("--method", help="Optional method name filter")
+@click.option("--top", default=20, show_default=True, type=int, help="Maximum rows to display")
+def rank(results_csv: str, metric: str, direction: str, method: str | None, top: int):
     """Rank samples by a specific metric from results CSV."""
     df = pd.read_csv(results_csv)
-    subset = df[df["metric_name"] == metric].copy()
+    subset = df[(df["metric_name"] == metric) & (df["status"] == "ok")].copy()
+    if method and "method" in subset.columns:
+        subset = subset[subset["method"] == method]
     if subset.empty:
-        click.echo(f"No results for metric {metric!r}", err=True)
+        click.echo(f"No ok results for metric {metric!r}", err=True)
         sys.exit(1)
 
     ascending = direction == "asc"
-    subset = subset.sort_values("value", ascending=ascending)
+    subset = subset.sort_values("value", ascending=ascending).head(top)
 
-    click.echo(f"\nTop samples by {metric} ({direction}):\n")
-    click.echo(subset[["sample_id", "value", "unit", "status"]].to_string(index=False))
+    cols = [c for c in ["sample_id", "method", "value", "unit", "status"] if c in subset.columns]
+    click.echo(f"\nTop {len(subset)} samples by {metric} ({direction}):\n")
+    click.echo(subset[cols].to_string(index=False))
 
 
 # ---------------------------------------------------------------------------
-# stats command (placeholder)
+# stats command
 # ---------------------------------------------------------------------------
+
 
 @main.command()
 @click.argument("results_csv", type=click.Path(exists=True))
-def stats(results_csv: str):
+@click.option("--method", help="Optional method name filter")
+def stats(results_csv: str, method: str | None):
     """Compute summary statistics over all samples in results CSV."""
     df = pd.read_csv(results_csv)
-    click.echo("\nSummary statistics by metric:\n")
-    for metric_name in df["metric_name"].unique():
-        subset = df[df["metric_name"] == metric_name]
-        ok = subset[subset["status"] == "ok"]
-        if ok.empty:
+    if method and "method" in df.columns:
+        df = df[df["method"] == method]
+    if df.empty:
+        click.echo("No rows found matching criteria.")
+        return
+
+    group_cols = ["method", "metric_name"] if "method" in df.columns else ["metric_name"]
+    click.echo("\nSummary statistics:\n")
+    for keys, subset in df.groupby(group_cols, sort=True):
+        ok = subset[subset["status"] == "ok"]["value"].dropna()
+        n_ok = int(ok.count())
+        n_tot = len(subset)
+        if n_ok == 0:
             continue
-        mean = ok["value"].mean()
-        std = ok["value"].std()
-        unit = ok["unit"].iloc[0]
-        click.echo(f"{metric_name:40} mean={mean:8.3f} std={std:8.3f} {unit}")
+        unit = (
+            subset["unit"].dropna().iloc[0]
+            if "unit" in subset.columns and not subset["unit"].dropna().empty
+            else ""
+        )
+        label = f"[{keys[0]}] {keys[1]}" if isinstance(keys, tuple) else str(keys)
+        mean = ok.mean()
+        std = ok.std(ddof=1) if n_ok > 1 else 0.0
+        med = ok.median()
+        mn, mx = ok.min(), ok.max()
+        click.echo(
+            f"{label:44} n={n_ok}/{n_tot:<4} "
+            f"mean={mean:8.3f} std={std:7.3f} med={med:8.3f} "
+            f"[{mn:.3f}, {mx:.3f}] {unit}"
+        )
 
 
 # ---------------------------------------------------------------------------
-# report command (placeholder)
+# report command
 # ---------------------------------------------------------------------------
+
 
 @main.command()
 @click.argument("results_csv", type=click.Path(exists=True))
-@click.option("--output", "-o", type=click.Path(), default="report.html")
-def report(results_csv: str, output: str):
-    """Generate HTML evaluation report from results CSV."""
-    click.echo(f"Generating HTML report from {results_csv} → {output}")
-    click.echo("(HTML report generation not yet implemented)")
+@click.option("--output", "-o", type=click.Path(), default="report.html", show_default=True)
+@click.option("--title", default="ProtGauge Benchmark Report", show_default=True)
+def report(results_csv: str, output: str, title: str):
+    """Generate a self-contained HTML evaluation report from results CSV."""
+    from protgauge.benchmark.report import generate_html_report
 
-
-# ---------------------------------------------------------------------------
-# benchmark command (placeholder)
-# ---------------------------------------------------------------------------
-
-@main.command()
-def benchmark():
-    """Run ProtGauge benchmark suite (upstream parity tests)."""
-    click.echo("Running upstream parity benchmarks...")
-    click.echo("(Benchmark suite not yet implemented)")
+    df = pd.read_csv(results_csv)
+    out = generate_html_report(df, output, title=title)
+    click.echo(f"Wrote HTML report to {out}")
 
 
 # ---------------------------------------------------------------------------
 # presets command
 # ---------------------------------------------------------------------------
+
 
 @main.command()
 def presets():
@@ -279,7 +413,7 @@ def presets():
     click.echo(click.style("Available presets:", fg="cyan", bold=True))
     for name in ps:
         preset = load_preset(name)
-        click.echo(f"  {name:20} {preset.description}")
+        click.echo(f"  {name:24} {preset.description}")
 
 
 if __name__ == "__main__":

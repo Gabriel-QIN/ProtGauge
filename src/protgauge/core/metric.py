@@ -2,10 +2,11 @@
 MetricSpec and MetricFn type definitions.
 Frozen dataclass carries all metadata; callable stores the implementation.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Literal
+from typing import Literal
 
 # Allowed direction values
 Direction = Literal["higher_better", "lower_better", "none"]

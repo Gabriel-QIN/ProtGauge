@@ -6,6 +6,7 @@ Falls back to a placeholder `missing_input` when neither is available.
 Ported from: PXDesignBench (Apache-2.0) novelty scoring.
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import shutil
@@ -14,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 from protgauge.core import EvaluationContext, MetricSpec, register_metric
-from protgauge.core.exceptions import MissingInputError, DependencyNotInstalledError
+from protgauge.core.exceptions import DependencyNotInstalledError, MissingInputError
 
 
 def _mmseqs_max_identity(query_seq: str, db_path: str | None) -> float:
@@ -29,19 +30,23 @@ def _mmseqs_max_identity(query_seq: str, db_path: str | None) -> float:
 
     with tempfile.TemporaryDirectory() as tmp:
         query_fasta = Path(tmp) / "query.fasta"
-        result_tsv  = Path(tmp) / "result.tsv"
+        result_tsv = Path(tmp) / "result.tsv"
         query_fasta.write_text(f">query\n{query_seq}\n")
 
         subprocess.run(
             [
-                "mmseqs", "easy-search",
+                "mmseqs",
+                "easy-search",
                 str(query_fasta),
                 str(db_path),
                 str(result_tsv),
                 str(Path(tmp) / "mmseqs_tmp"),
-                "--format-output", "query,target,pident",
-                "-s", "7.5",
-                "--threads", "4",
+                "--format-output",
+                "query,target,pident",
+                "-s",
+                "7.5",
+                "--threads",
+                "4",
             ],
             check=True,
             capture_output=True,

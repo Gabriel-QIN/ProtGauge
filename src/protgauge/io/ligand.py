@@ -4,6 +4,7 @@ Small-molecule ligand reader.
 Returns an ``rdkit.Chem.Mol`` object.  Supports SDF, MOL, MOL2, PDB
 (ligand-only PDB), and SMILES strings.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -21,6 +22,7 @@ def read_ligand(source: str | Path):
         from rdkit import Chem
     except ImportError:
         from protgauge.core.exceptions import DependencyNotInstalledError
+
         raise DependencyNotInstalledError("rdkit", extra="ligand") from None
 
     source_str = str(source)

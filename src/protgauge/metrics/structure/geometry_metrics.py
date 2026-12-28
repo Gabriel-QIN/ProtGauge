@@ -3,12 +3,13 @@ Geometric structure metrics: radius of gyration, compactness, etc.
 
 Requires Biotite for coordinate array operations.
 """
+
 from __future__ import annotations
 
 import numpy as np
 
 from protgauge.core.context import EvaluationContext
-from protgauge.core.exceptions import DependencyNotInstalledError, MissingInputError
+from protgauge.core.exceptions import MissingInputError
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
 
@@ -57,15 +58,15 @@ def radius_of_gyration(ctx: EvaluationContext) -> float:
         raise MissingInputError("structure")
 
     coords = _extract_ca_coords(ctx.structure)
-    
+
     # Calculate center of mass
     r_cm = coords.mean(axis=0)
-    
+
     # Calculate distances from center
     distances = coords - r_cm
-    squared_distances = (distances ** 2).sum(axis=1)
-    
+    squared_distances = (distances**2).sum(axis=1)
+
     # Rg = sqrt(mean(squared_distances))
     rg = float(np.sqrt(squared_distances.mean()))
-    
+
     return rg

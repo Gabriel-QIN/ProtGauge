@@ -1,13 +1,15 @@
 """Unit tests for the core registry."""
+
 from __future__ import annotations
 
 import pytest
 
-from protgauge.core import MetricRegistry, MetricSpec, register_metric, EvaluationContext
+from protgauge.core import EvaluationContext, MetricSpec, register_metric
 
 
 def test_registry_singleton():
     from protgauge.core import get_registry
+
     r1 = get_registry()
     r2 = get_registry()
     assert r1 is r2
@@ -31,6 +33,7 @@ def test_register_and_retrieve():
         return 1.0
 
     from protgauge.core import get_registry
+
     registry = get_registry()
     retrieved = registry.get_spec("test.dummy_unit")
     assert retrieved.name == "test.dummy_unit"
@@ -40,7 +43,7 @@ def test_register_and_retrieve():
 def test_metric_spec_validation():
     with pytest.raises(ValueError, match="name"):
         MetricSpec(
-            name="",           # invalid: empty
+            name="",  # invalid: empty
             category="test",
             description="bad",
             version="1.0.0",
@@ -60,7 +63,7 @@ def test_metric_spec_direction_validation():
             description="bad direction",
             version="1.0.0",
             unit="",
-            direction="sideways",   # invalid
+            direction="sideways",  # invalid
             requires=(),
             scope="sample",
             source="test",
@@ -69,6 +72,7 @@ def test_metric_spec_direction_validation():
 
 def test_all_metrics_returns_dict():
     from protgauge.core import get_registry
+
     registry = get_registry()
     registry.discover()
     all_m = registry.list()
@@ -78,6 +82,7 @@ def test_all_metrics_returns_dict():
 
 def test_discover_finds_builtins():
     from protgauge.core import get_registry
+
     registry = get_registry()
     registry.discover()
     names = {s.name for s in registry.list()}

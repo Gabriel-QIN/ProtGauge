@@ -3,6 +3,7 @@ lDDT (local distance difference test), ported from PXMeter / OpenStructure.
 
 Uses thresholds [0.5, 1, 2, 4] Å.  Returns per-residue and global values.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -10,7 +11,7 @@ import numpy as np
 from protgauge.core.context import EvaluationContext
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
-from protgauge.geometry.mapping import chain_mapping, atom_mapping
+from protgauge.geometry.mapping import chain_mapping
 
 _THRESHOLDS = (0.5, 1.0, 2.0, 4.0)
 _INCLUSION_RADIUS = 15.0
@@ -22,10 +23,10 @@ def _compute_lddt(mob_coords: np.ndarray, ref_coords: np.ndarray) -> tuple[float
     n = ref_coords.shape[0]
     # Pairwise ref distances
     diff_r = ref_coords[:, None, :] - ref_coords[None, :, :]
-    dist_r = np.sqrt((diff_r ** 2).sum(axis=-1))
+    dist_r = np.sqrt((diff_r**2).sum(axis=-1))
 
     diff_m = mob_coords[:, None, :] - mob_coords[None, :, :]
-    dist_m = np.sqrt((diff_m ** 2).sum(axis=-1))
+    dist_m = np.sqrt((diff_m**2).sum(axis=-1))
 
     delta = np.abs(dist_r - dist_m)
     # Mask: only pairs within inclusion radius in reference, not same atom

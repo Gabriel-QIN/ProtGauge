@@ -8,6 +8,7 @@ Metrics:
 
 License: Adapter code MIT; upstream AlphaFold Apache-2.0.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -37,10 +38,10 @@ def _interface_indices(ctx: EvaluationContext) -> tuple[list[int], list[int]]:
     target_idx: list[int] = []
     for ch in ctx.target_chains:
         target_idx.extend(c2r.get(ch, []))
-    
+
     if not binder_idx or not target_idx:
         raise ValueError("empty binder or target residue index list")
-    
+
     return binder_idx, target_idx
 
 
@@ -61,7 +62,7 @@ def _interface_indices(ctx: EvaluationContext) -> tuple[list[int], list[int]]:
 def pae_contacts(ctx: EvaluationContext, threshold: float = 5.0) -> float:
     """
     Count residue pairs with PAE below threshold in the interface block.
-    
+
     Parameters
     ----------
     threshold : float
@@ -135,7 +136,7 @@ def interface_pae_max(ctx: EvaluationContext) -> float:
 def pae_symmetrized(ctx: EvaluationContext) -> float:
     """
     Symmetrized PAE: mean of (PAE + PAE.T) / 2.
-    
+
     Useful when directionality of PAE doesn't matter.
     """
     pae = _pae_matrix(ctx)

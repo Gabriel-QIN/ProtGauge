@@ -1,7 +1,9 @@
 """Unit tests for interface.hbond_count metric."""
+
 from __future__ import annotations
 
 import pytest
+
 from protgauge.core.context import EvaluationContext
 
 

@@ -1,6 +1,7 @@
 """
 Sequence identity vs. reference (Biopython pairwise2).
 """
+
 from __future__ import annotations
 
 from protgauge.core.context import EvaluationContext
@@ -52,8 +53,11 @@ def _reference_sequence(reference) -> str | None:
         return None
     try:
         from Bio.PDB import PPBuilder
+
         ppb = PPBuilder()
-        seqs = [str(p.get_sequence()) for c in reference.get_chains() for p in ppb.build_peptides(c)]
+        seqs = [
+            str(p.get_sequence()) for c in reference.get_chains() for p in ppb.build_peptides(c)
+        ]
         return "".join(seqs) if seqs else None
     except Exception:
         return None

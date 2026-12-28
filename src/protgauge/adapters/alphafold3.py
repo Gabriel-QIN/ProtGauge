@@ -4,6 +4,7 @@ Parses AlphaFold3 `full_data_*.json` confidence records.
 License: Adapter code MIT; upstream AlphaFold3 CC BY-NC-SA 4.0 (non-commercial).
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import json
@@ -28,7 +29,7 @@ def load_alphafold3_confidence(json_path: str | Path) -> ConfidenceRecord:
     ConfidenceRecord with plddt, pae, ptm, iptm.
     """
     json_path = Path(json_path)
-    with open(json_path, "r", encoding="utf-8") as f:
+    with open(json_path, encoding="utf-8") as f:
         data = json.load(f)
 
     # AF3 structure: { "atom_plddts": [...], "pae": [[...]], "ptm": float, "iptm": float, ... }
@@ -45,8 +46,7 @@ def load_alphafold3_confidence(json_path: str | Path) -> ConfidenceRecord:
     if "chains" in data:
         # Hypothetical: { "chains": [{"id": "A", "residue_index": [0, 1, 2, ...]}, ...] }
         chain_map = {
-            ch["id"]: ch.get("residue_index", list(range(len(plddt))))
-            for ch in data["chains"]
+            ch["id"]: ch.get("residue_index", list(range(len(plddt)))) for ch in data["chains"]
         }
 
     return ConfidenceRecord(

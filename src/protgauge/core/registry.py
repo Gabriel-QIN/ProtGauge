@@ -17,6 +17,7 @@ Plugin registration
 Third-party packages can expose a ``protgauge.metrics`` entry-point group.
 Each entry-point value should be a module path; ``discover()`` imports it.
 """
+
 from __future__ import annotations
 
 import importlib
@@ -24,8 +25,9 @@ import importlib.metadata
 import importlib.util
 import logging
 import pkgutil
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Callable
 
 from protgauge.core.exceptions import DuplicateMetricError, MetricNotFoundError
 from protgauge.core.metric import MetricSpec
@@ -59,9 +61,11 @@ class MetricRegistry:
 
     def register(self, spec: MetricSpec, *, overwrite: bool = False):
         """Return a decorator that registers the wrapped function under *spec*."""
+
         def decorator(fn: MetricFn) -> MetricFn:
             self.add(spec, fn, overwrite=overwrite)
             return fn
+
         return decorator
 
     # ------------------------------------------------------------------

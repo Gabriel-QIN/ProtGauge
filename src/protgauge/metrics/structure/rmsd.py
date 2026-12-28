@@ -2,16 +2,16 @@
 Backbone / Cα / heavy-atom RMSD, ported from PXMeter (Apache-2.0).
 Requires Biopython for structure atom extraction.
 """
+
 from __future__ import annotations
 
 import numpy as np
 
 from protgauge.core.context import EvaluationContext
-from protgauge.core.exceptions import DependencyNotInstalledError
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
 from protgauge.geometry.alignment import rmsd_after_superpose
-from protgauge.geometry.mapping import chain_mapping, atom_mapping
+from protgauge.geometry.mapping import atom_mapping, chain_mapping
 
 
 def _extract_coords(structure, atom_names: set[str]) -> np.ndarray:
@@ -51,7 +51,7 @@ def _paired_coords(ctx: EvaluationContext, atom_names: set[str]):
 
 
 _BACKBONE = {"CA", "C", "N", "O"}
-_CA_ONLY  = {"CA"}
+_CA_ONLY = {"CA"}
 
 
 @register_metric(
@@ -105,10 +105,42 @@ def calpha_rmsd(ctx: EvaluationContext) -> float:
 )
 def heavyatom_rmsd(ctx: EvaluationContext) -> float:
     _ALL_HEAVY = {
-        "CA","C","N","O","CB","CG","CG1","CG2","CD","CD1","CD2",
-        "CE","CE1","CE2","CE3","CZ","CZ2","CZ3","CH2","SD","SG",
-        "OG","OG1","OD1","OD2","OE1","OE2","OH","ND1","ND2",
-        "NE","NE1","NE2","NZ","NH1","NH2",
+        "CA",
+        "C",
+        "N",
+        "O",
+        "CB",
+        "CG",
+        "CG1",
+        "CG2",
+        "CD",
+        "CD1",
+        "CD2",
+        "CE",
+        "CE1",
+        "CE2",
+        "CE3",
+        "CZ",
+        "CZ2",
+        "CZ3",
+        "CH2",
+        "SD",
+        "SG",
+        "OG",
+        "OG1",
+        "OD1",
+        "OD2",
+        "OE1",
+        "OE2",
+        "OH",
+        "ND1",
+        "ND2",
+        "NE",
+        "NE1",
+        "NE2",
+        "NZ",
+        "NH1",
+        "NH2",
     }
     mob, ref = _paired_coords(ctx, _ALL_HEAVY)
     return rmsd_after_superpose(mob, ref)

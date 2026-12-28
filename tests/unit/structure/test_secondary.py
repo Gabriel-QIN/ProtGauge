@@ -1,7 +1,9 @@
 """Unit tests for secondary structure metrics."""
+
 from __future__ import annotations
 
 import pytest
+
 from protgauge.core.context import EvaluationContext
 
 
@@ -9,15 +11,13 @@ from protgauge.core.context import EvaluationContext
 def simple_ctx():
     """Create a minimal structure context."""
     pytest.importorskip("Bio")
-    from Bio.PDB import PDBParser
     from pathlib import Path
-    
+
+    from Bio.PDB import PDBParser
+
     # 2KL8: de novo designed protein, NMR structure. Taken from the
     # RFdiffusion example inputs; see examples/README.md for provenance.
-    test_pdb = (
-        Path(__file__).resolve().parents[3]
-        / "examples" / "test_structures" / "2KL8.pdb"
-    )
+    test_pdb = Path(__file__).resolve().parents[3] / "examples" / "test_structures" / "2KL8.pdb"
     if test_pdb.exists():
         parser = PDBParser(QUIET=True)
         structure = parser.get_structure("test", str(test_pdb))
@@ -54,14 +54,14 @@ def test_assign_secondary_structure_valid_chars(simple_ctx):
 
     result = assign_secondary_structure(simple_ctx.structure)
     assert len(result) > 0
-    assert all(c in 'HEL' for c in result)
+    assert all(c in "HEL" for c in result)
 
 
 def test_helix_fraction_returns_float(simple_ctx):
     """Test that helix_fraction returns a float between 0 and 1."""
     pytest.importorskip("Bio")
     from protgauge.metrics.structure.secondary_structure import helix_fraction
-    
+
     result = helix_fraction(simple_ctx)
     assert isinstance(result, float)
     assert 0 <= result <= 1
@@ -71,7 +71,7 @@ def test_sheet_fraction_returns_float(simple_ctx):
     """Test that sheet_fraction returns a float between 0 and 1."""
     pytest.importorskip("Bio")
     from protgauge.metrics.structure.secondary_structure import sheet_fraction
-    
+
     result = sheet_fraction(simple_ctx)
     assert isinstance(result, float)
     assert 0 <= result <= 1
@@ -81,7 +81,7 @@ def test_fractions_sum_reasonably(simple_ctx):
     """Test that helix + sheet fractions are reasonable."""
     pytest.importorskip("Bio")
     from protgauge.metrics.structure.secondary_structure import helix_fraction, sheet_fraction
-    
+
     h_frac = helix_fraction(simple_ctx)
     s_frac = sheet_fraction(simple_ctx)
     # Should both be relatively small (not sum to >1 with loops)

@@ -1,4 +1,5 @@
 """Shared pytest fixtures for ProtGauge tests."""
+
 from __future__ import annotations
 
 import json
@@ -7,7 +8,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 
 # ---------------------------------------------------------------------------
 # Minimal PDB fixture (10-residue poly-Ala helix)

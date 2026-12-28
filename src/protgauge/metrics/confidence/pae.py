@@ -4,6 +4,7 @@ PAE (predicted aligned error) metrics, ported from FoldMetrics.
 confidence.mean_pae – mean over full PAE matrix
 confidence.pae_interaction – mean off-diagonal binder/target block
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -11,7 +12,6 @@ import numpy as np
 from protgauge.core.context import EvaluationContext
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
-from protgauge.core.result import MetricResult
 
 
 def _pae(ctx: EvaluationContext) -> np.ndarray:

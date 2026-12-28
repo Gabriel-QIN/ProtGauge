@@ -1,6 +1,7 @@
 """
 MetricResult – the canonical output of every metric function.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -8,10 +9,10 @@ from typing import Any, Literal
 
 StatusCode = Literal[
     "ok",
-    "not_applicable",   # metric cannot apply to this task/input combination
-    "missing_input",    # a required EvaluationContext field was None/missing
-    "compute_error",    # unhandled exception during calculation
-    "dependency_error", # optional dependency (e.g. LDDT library) not installed
+    "not_applicable",  # metric cannot apply to this task/input combination
+    "missing_input",  # a required EvaluationContext field was None/missing
+    "compute_error",  # unhandled exception during calculation
+    "dependency_error",  # optional dependency (e.g. LDDT library) not installed
 ]
 
 
@@ -35,11 +36,11 @@ class MetricResult:
     value: float | None
     unit: str
     scope: str
-    entity_id: str | None      # chain ID, ligand name, residue idx, etc.
+    entity_id: str | None  # chain ID, ligand name, residue idx, etc.
     status: StatusCode
     error_message: str | None
     source: str
-    runtime: float             # seconds
+    runtime: float  # seconds
     parameters: dict[str, Any] = field(default_factory=dict)
 
     # ------------------------------------------------------------------
@@ -48,12 +49,12 @@ class MetricResult:
         cls,
         *,
         sample_id: str,
-        spec,                   # MetricSpec – avoid circular import
+        spec,  # MetricSpec – avoid circular import
         value: float,
         entity_id: str | None = None,
         runtime: float = 0.0,
         parameters: dict[str, Any] | None = None,
-    ) -> "MetricResult":
+    ) -> MetricResult:
         return cls(
             sample_id=sample_id,
             metric_name=spec.name,
@@ -70,7 +71,7 @@ class MetricResult:
         )
 
     @classmethod
-    def not_applicable(cls, *, sample_id: str, spec, reason: str) -> "MetricResult":
+    def not_applicable(cls, *, sample_id: str, spec, reason: str) -> MetricResult:
         return cls(
             sample_id=sample_id,
             metric_name=spec.name,
@@ -86,7 +87,7 @@ class MetricResult:
         )
 
     @classmethod
-    def missing_input(cls, *, sample_id: str, spec, missing: str) -> "MetricResult":
+    def missing_input(cls, *, sample_id: str, spec, missing: str) -> MetricResult:
         return cls(
             sample_id=sample_id,
             metric_name=spec.name,
@@ -102,9 +103,7 @@ class MetricResult:
         )
 
     @classmethod
-    def compute_error(
-        cls, *, sample_id: str, spec, exc: Exception
-    ) -> "MetricResult":
+    def compute_error(cls, *, sample_id: str, spec, exc: Exception) -> MetricResult:
         return cls(
             sample_id=sample_id,
             metric_name=spec.name,
@@ -120,9 +119,7 @@ class MetricResult:
         )
 
     @classmethod
-    def dependency_error(
-        cls, *, sample_id: str, spec, dep: str
-    ) -> "MetricResult":
+    def dependency_error(cls, *, sample_id: str, spec, dep: str) -> MetricResult:
         return cls(
             sample_id=sample_id,
             metric_name=spec.name,
@@ -140,4 +137,5 @@ class MetricResult:
     # ------------------------------------------------------------------
     def to_dict(self) -> dict[str, Any]:
         import dataclasses
+
         return dataclasses.asdict(self)

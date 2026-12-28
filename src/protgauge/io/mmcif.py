@@ -5,6 +5,7 @@ Returns a gemmi.Structure when gemmi is available, otherwise falls back
 to Bio.PDB.MMCIFParser.  Callers that need a specific type should check
 ``isinstance(struct, gemmi.Structure)``.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -20,6 +21,7 @@ def read_mmcif(path: str | Path, structure_id: str | None = None):
     # --- gemmi (preferred) ---
     try:
         import gemmi
+
         st = gemmi.read_structure(str(path))
         st.name = structure_id or path.stem
         return st
@@ -31,6 +33,7 @@ def read_mmcif(path: str | Path, structure_id: str | None = None):
         from Bio.PDB import MMCIFParser
     except ImportError:
         from protgauge.core.exceptions import DependencyNotInstalledError
+
         raise DependencyNotInstalledError("gemmi or biopython", extra="bio") from None
 
     sid = structure_id or path.stem

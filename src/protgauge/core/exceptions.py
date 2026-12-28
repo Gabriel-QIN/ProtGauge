@@ -1,6 +1,7 @@
 """
 ProtGauge exception hierarchy.
 """
+
 from __future__ import annotations
 
 
@@ -31,9 +32,7 @@ class DependencyNotInstalledError(ProtGaugeError):
         self.package = package
         self.extra = extra
         hint = f"  pip install protgauge[{extra}]" if extra else f"  pip install {package}"
-        super().__init__(
-            f"Optional dependency '{package}' is not installed.\n{hint}"
-        )
+        super().__init__(f"Optional dependency '{package}' is not installed.\n{hint}")
 
 
 class AdapterError(ProtGaugeError):

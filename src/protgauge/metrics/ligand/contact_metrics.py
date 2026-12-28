@@ -5,6 +5,7 @@ Implements:
 - ligand.contact_residue_count: Number of protein residues contacting ligand
 - ligand.clash_count: Number of steric clashes (atom pairs within vdW sum)
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -12,7 +13,6 @@ import numpy as np
 from protgauge.core.context import EvaluationContext
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
-
 
 # Van der Waals radii (Å)
 VDW_RADII = {
@@ -46,19 +46,19 @@ VDW_RADII = {
 def contact_residue_count(ctx: EvaluationContext) -> float:
     """
     Count protein residues with atoms within 4.5 Å of any ligand atom.
-    
+
     Returns: int, number of contacting residues
     """
     if ctx.ligand is None or ctx.structure is None:
         raise ValueError("ligand.contact_residue_count requires ligand and structure")
-    
+
     conf = ctx.ligand.GetConformer()
     lig_coords = conf.GetPositions()
-    
+
     # Extract protein residues and their atom coordinates
     contacted_residues = set()
     cutoff = 4.5
-    
+
     # Try Bio.PDB first
     try:
         for model in ctx.structure:
@@ -75,7 +75,7 @@ def contact_residue_count(ctx: EvaluationContext) -> float:
         return float(len(contacted_residues))
     except (AttributeError, TypeError):
         pass
-    
+
     # Try gemmi structure
     try:
         for model in ctx.structure:
@@ -93,7 +93,7 @@ def contact_residue_count(ctx: EvaluationContext) -> float:
         return float(len(contacted_residues))
     except (AttributeError, TypeError):
         pass
-    
+
     return 0.0
 
 
@@ -114,34 +114,35 @@ def contact_residue_count(ctx: EvaluationContext) -> float:
 def clash_count(ctx: EvaluationContext) -> float:
     """
     Count atom pairs with distance < (vdW_radius_sum - 0.4 Å).
-    
+
     A clash indicates atoms are closer than their van der Waals surfaces allow,
     with 0.4 Å tolerance for minor overlaps.
-    
+
     Returns: int, number of clashing pairs
     """
     try:
-        from rdkit import Chem
+        from rdkit import Chem  # noqa: F401
     except ImportError as exc:
         from protgauge.core.exceptions import DependencyNotInstalledError
+
         raise DependencyNotInstalledError("rdkit", "ligand.clash_count") from exc
-    
+
     if ctx.ligand is None or ctx.structure is None:
         raise ValueError("ligand.clash_count requires ligand and structure")
-    
+
     conf = ctx.ligand.GetConformer()
     lig_coords = conf.GetPositions()
-    
+
     # Get ligand atom types
     lig_atoms = []
     for atom in ctx.ligand.GetAtoms():
         idx = atom.GetIdx()
         if idx < len(lig_coords):
             lig_atoms.append((atom.GetSymbol(), lig_coords[idx]))
-    
+
     # Extract protein atoms
     prot_atoms = []
-    
+
     # Try Bio.PDB first
     try:
         for model in ctx.structure:
@@ -152,7 +153,7 @@ def clash_count(ctx: EvaluationContext) -> float:
                             prot_atoms.append((atom.element, atom.coord))
     except (AttributeError, TypeError):
         pass
-    
+
     # Try gemmi structure if Bio.PDB failed
     if not prot_atoms:
         try:
@@ -165,19 +166,19 @@ def clash_count(ctx: EvaluationContext) -> float:
                                 prot_atoms.append((atom.element.name, pos))
         except (AttributeError, TypeError):
             pass
-    
+
     # Count clashes
     clash_count_val = 0
     tolerance = 0.4
-    
+
     for lig_elem, lig_coord in lig_atoms:
         lig_vdw = VDW_RADII.get(lig_elem, 1.70)
         for prot_elem, prot_coord in prot_atoms:
             prot_vdw = VDW_RADII.get(prot_elem, 1.70)
             vdw_sum = lig_vdw + prot_vdw
-            
+
             dist = np.linalg.norm(lig_coord - prot_coord)
             if dist < (vdw_sum - tolerance):
                 clash_count_val += 1
-    
+
     return float(clash_count_val)

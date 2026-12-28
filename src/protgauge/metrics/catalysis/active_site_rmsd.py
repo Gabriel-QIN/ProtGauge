@@ -4,9 +4,10 @@ Ported from: RFdiffusion2 functional-atom analysis and PXDesignBench.
 License: BSD-3-Clause (RFdiffusion2); Apache-2.0 (PXDesignBench).
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 
@@ -79,7 +80,7 @@ def active_site_rmsd(ctx: EvaluationContext) -> float:
     atom_names: list[str] | None = getattr(ctx.motif, "atom_names", None)
 
     pred_coords = _extract_residue_atoms(ctx.structure, residue_ids, atom_names)
-    ref_coords  = _extract_residue_atoms(ctx.reference, residue_ids, atom_names)
+    ref_coords = _extract_residue_atoms(ctx.reference, residue_ids, atom_names)
 
     if len(pred_coords) == 0 or len(ref_coords) == 0:
         raise MissingInputError("catalytic atoms not found in structure or reference")
@@ -116,10 +117,11 @@ def active_site_tm(ctx: EvaluationContext) -> float:
         raise MissingInputError("motif.residue_ids")
 
     pred_coords = _extract_residue_atoms(ctx.structure, residue_ids, ["CA"])
-    ref_coords  = _extract_residue_atoms(ctx.reference, residue_ids, ["CA"])
+    ref_coords = _extract_residue_atoms(ctx.reference, residue_ids, ["CA"])
 
     if len(pred_coords) == 0 or len(ref_coords) == 0:
         raise MissingInputError("catalytic Cα atoms not found")
 
     from protgauge.geometry.alignment import tm_score as _tm
+
     return _tm(pred_coords, ref_coords)

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "protgauge"
-version = "1.1.0"
+version = "1.2.0"
 description = "Unified protein design evaluation metrics"
 readme = "README.md"
 license = { text = "MIT" }
@@ -71,5 +71,7 @@ target-version = ["py39"]
 [tool.ruff]
 line-length = 100
 target-version = "py39"
+
+[tool.ruff.lint]
 select = ["E", "F", "I", "W", "UP"]
 ignore = ["E501"]

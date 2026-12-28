@@ -12,6 +12,7 @@ src/ipsae/scores.py), fetched and verified directly from the upstream
 repository on 2026-12-01. It returns the proper TM-score-like, unitless,
 higher-is-better ipSAE score.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -56,7 +57,6 @@ def ipsae(ctx: EvaluationContext, distance_threshold: float = 12.0) -> float:
     # Build map: global residue serial (structure order) → PAE index
     # We use chain_to_residue_indices as (start, end) or list; assume list of indices
     # and coordinates indexed the same way as pldddt/PAE ordering.
-    from protgauge.geometry.contacts import interface_contacts as _ifc
 
     # Collect ca coords for binder and target by PAE index
     binder_ca = _ca_by_index(ctx, c2r, ctx.binder_chains)

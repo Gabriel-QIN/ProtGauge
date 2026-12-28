@@ -1,7 +1,9 @@
 """Unit tests for interface.irmsd, interface.lrmsd, interface.fnat metrics."""
+
 from __future__ import annotations
 
 import pytest
+
 from protgauge.core.context import EvaluationContext
 
 
@@ -103,8 +105,8 @@ def test_interface_lrmsd_identical_structures(tmp_path):
 
 def test_interface_lrmsd_direction(tmp_path):
     """Test that lRMSD is lower_better (lower value = better)."""
-    from protgauge.metrics.interface.dockq_intermediates import interface_lrmsd
     from protgauge.core.registry import get_registry
+    from protgauge.metrics.interface.dockq_intermediates import interface_lrmsd
 
     ctx = _ctx_from_pdb_pair(tmp_path, MODEL_PDB, REF_PDB)
     lrmsd = interface_lrmsd(ctx)

@@ -1,6 +1,7 @@
 """
 Dihedral and bond angle calculations (numpy only).
 """
+
 from __future__ import annotations
 
 import numpy as np

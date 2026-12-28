@@ -10,7 +10,7 @@ ProtGauge is a comprehensive, extensible Python package for evaluating protein s
 - **Extensible**: Add custom metrics via decorator without modifying the core
 - **Auto-discovery**: Built-in and plugin metrics are discovered automatically
 - **Multi-tool support**: Adapters for AlphaFold2, AlphaFold3, Boltz-1, Chai-1, Protenix
-- **Rich metric library**: 50+ metrics across 14 categories
+- **Rich metric library**: 177 metrics across 15 categories
 - **CLI included**: Batch evaluation, ranking, and reporting from the command line
 - **Preset workflows**: Pre-configured metric sets for common tasks
 
@@ -38,6 +38,19 @@ results = evaluate(
 
 for r in results:
     print(f"{r.metric_name}: {r.value} {r.unit}")
+
+# Batch benchmark evaluation (directory, multi-method folder, or CSV/JSON manifest)
+from protgauge import evaluate_benchmark
+
+bench = evaluate_benchmark(
+    "predictions/",
+    metrics="benchmark_default",
+    reference_dir="references/",
+    multi_method=True,
+    n_workers=4,
+    output_dir="benchmark_results/",
+)
+print(bench.summary_df.head())
 ```
 
 ### Command Line
@@ -52,8 +65,18 @@ protgauge metrics info confidence.iptm
 # Batch evaluation with preset
 protgauge score predictions/ --preset protein_binder -o results.csv
 
-# Rank by a metric
-protgauge rank results.csv --metric confidence.iptm --direction desc
+# Full batch benchmark evaluation (long/wide CSV, summary JSON/CSV, HTML report)
+protgauge benchmark predictions/ --multi-method --reference-dir references/ --workers 4 -o benchmark_results/
+
+# Generate HTML report from results CSV
+protgauge report benchmark_results/results_long.csv -o report.html
+
+# Rank by a metric and compute summary statistics
+protgauge rank results.csv --metric confidence.iptm --direction desc --top 20
+protgauge stats results.csv
+
+# Or invoke as a Python module
+python -m protgauge --version
 ```
 
 ## Metric Categories
@@ -62,17 +85,19 @@ protgauge rank results.csv --metric confidence.iptm --direction desc
 |----------|----------|
 | **sequence** | length, molecular_weight, identity_to_reference |
 | **confidence** | mean_plddt, ptm, iptm, pDockQ, pDockQ2, ipSAE |
-| **structure** | backbone_rmsd, tm_score, lDDT, DockQ |
-| **interface** | BSA, contact count |
-| **designability** | scRMSD, scTM |
+| **structure** | backbone_rmsd, tm_score, lDDT, gdt_ts, DockQ, clashscore, ramachandran_favored/outlier, chain_break_count, contact_order |
+| **interface** | BSA, n_contacts, hbond_count, salt_bridge_count, hydrophobic_contact_count |
+| **designability** | scRMSD, scTM, sc_plddt, sc_pae, designable |
 | **ligand** | pocket_rmsd, PoseBusters checks |
 | **metal** | coordination_number, coordination_rmsd |
 | **catalysis** | active_site_rmsd |
 | **motif** | motif_rmsd, success_rate |
-| **developability** | net_charge, GRAVY |
+| **developability** | net_charge, GRAVY, surface patches, liabilities, disulfides |
 | **novelty** | max_identity_to_pdb |
 | **diversity** | mean_pairwise_identity, sequence_entropy |
 | **consensus** | multi-model agreement |
+| **nucleic_acid** | base_pairing_fraction, groove width, helix parameters |
+| **specificity** | off_target_score, selectivity, promiscuity_index |
 
 See [docs/metrics.md](docs/metrics.md) for the complete list.
 

@@ -3,6 +3,7 @@
 Ported from: Scaffold-Lab (MIT) diversity evaluation.
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import numpy as np

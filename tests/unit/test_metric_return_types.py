@@ -8,6 +8,7 @@ Covers three defects:
 - ``_BLOSUM62`` only held five rows, so most pairs scored the unknown-pair
   fallback instead of a real BLOSUM62 value.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

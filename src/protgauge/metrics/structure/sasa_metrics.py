@@ -3,6 +3,7 @@ Solvent-Accessible Surface Area (SASA) metrics.
 
 Requires Biotite or FreeSASA library for calculation.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -17,10 +18,12 @@ def _get_sasa_calculator():
     """Return SASA calculator (Biotite or FreeSASA)."""
     try:
         import biotite.structure as bs
+
         return "biotite", bs
     except ImportError:
         try:
-            import freesasa
+            import freesasa  # noqa: F401
+
             return "freesasa", freesasa
         except ImportError:
             raise DependencyNotInstalledError(
@@ -83,13 +86,12 @@ def sasa_total(ctx: EvaluationContext) -> float:
 
     if lib_name == "biotite":
         try:
-            import biotite.structure as bs
+            import biotite.structure as bs  # noqa: F401
+
             coords, elements = _extract_coords_and_elements(ctx.structure)
             # Approximate SASA using simple probe radius method
             # Using 1.4 Å probe radius
-            radii = {
-                "H": 1.2, "C": 1.7, "N": 1.55, "O": 1.52, "S": 1.8, "P": 1.8
-            }
+            radii = {"H": 1.2, "C": 1.7, "N": 1.55, "O": 1.52, "S": 1.8, "P": 1.8}
             # Calculate surface area: approximate as sum of van der Waals surfaces
             # For a quick approximation: SA ≈ 4π(r+probe)² per atom
             probe_radius = 1.4
@@ -98,7 +100,7 @@ def sasa_total(ctx: EvaluationContext) -> float:
                 vdw_r = radii.get(elem[0], 1.7)
                 atom_sasa = 4 * np.pi * (vdw_r + probe_radius) ** 2
                 total_sasa += atom_sasa
-            
+
             # Cache the result
             ctx.cache_sasa_per_residue(total_sasa)
             return float(total_sasa)
@@ -106,7 +108,8 @@ def sasa_total(ctx: EvaluationContext) -> float:
             raise DependencyNotInstalledError("biotite")
     else:  # freesasa
         try:
-            import freesasa
+            import freesasa  # noqa: F401
+
             coords, elements = _extract_coords_and_elements(ctx.structure)
             # FreeSASA expects PDB file, so we convert coordinates
             # Simplified: use Biotite as fallback
@@ -148,9 +151,7 @@ def sasa_per_residue(ctx: EvaluationContext) -> dict[str, float]:
 
     lib_name, _ = _get_sasa_calculator()
     result = {}
-    radii = {
-        "H": 1.2, "C": 1.7, "N": 1.55, "O": 1.52, "S": 1.8, "P": 1.8
-    }
+    radii = {"H": 1.2, "C": 1.7, "N": 1.55, "O": 1.52, "S": 1.8, "P": 1.8}
     probe_radius = 1.4
 
     for model in ctx.structure.get_models():

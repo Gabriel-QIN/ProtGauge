@@ -1,4 +1,5 @@
 """Unit tests for SASA composition and static SAP (D04)."""
+
 from __future__ import annotations
 
 import pytest
@@ -18,6 +19,7 @@ def _ctx_from_pdb(tmp_path, pdb_text: str) -> EvaluationContext:
 
 def test_sasa_total_positive(tmp_path, surface_pdb_text):
     from protgauge.metrics.developability.surface import sasa_total
+
     ctx = _ctx_from_pdb(tmp_path, surface_pdb_text)
     result = sasa_total(ctx)
     assert result > 0.0
@@ -27,8 +29,12 @@ def test_sasa_components_sum_consistency(tmp_path, surface_pdb_text):
     """nonpolar + polar + charged should not exceed total (Gly/Pro excluded
     from all three bins; LEU is nonpolar, ASP is charged, SER is polar."""
     from protgauge.metrics.developability.surface import (
-        sasa_total, sasa_nonpolar, sasa_polar, sasa_charged,
+        sasa_charged,
+        sasa_nonpolar,
+        sasa_polar,
+        sasa_total,
     )
+
     ctx = _ctx_from_pdb(tmp_path, surface_pdb_text)
     total = sasa_total(ctx)
     nonpolar = sasa_nonpolar(ctx)
@@ -43,6 +49,7 @@ def test_sasa_components_sum_consistency(tmp_path, surface_pdb_text):
 
 def test_sasa_nonpolar_fraction_in_range(tmp_path, surface_pdb_text):
     from protgauge.metrics.developability.surface import sasa_nonpolar_fraction
+
     ctx = _ctx_from_pdb(tmp_path, surface_pdb_text)
     result = sasa_nonpolar_fraction(ctx)
     assert 0.0 <= result <= 1.0
@@ -50,6 +57,7 @@ def test_sasa_nonpolar_fraction_in_range(tmp_path, surface_pdb_text):
 
 def test_surface_hydrophobic_patch_count_nonnegative(tmp_path, surface_pdb_text):
     from protgauge.metrics.developability.surface import surface_hydrophobic_patch_count
+
     ctx = _ctx_from_pdb(tmp_path, surface_pdb_text)
     result = surface_hydrophobic_patch_count(ctx)
     assert result >= 0.0
@@ -58,6 +66,7 @@ def test_surface_hydrophobic_patch_count_nonnegative(tmp_path, surface_pdb_text)
 def test_missing_structure_raises():
     from protgauge.core.exceptions import MissingInputError
     from protgauge.metrics.developability.surface import sasa_total
+
     ctx = EvaluationContext(sample_id="x")
     with pytest.raises(MissingInputError):
         sasa_total(ctx)

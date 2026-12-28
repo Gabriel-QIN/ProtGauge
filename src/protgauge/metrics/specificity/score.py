@@ -7,6 +7,7 @@ and will return `missing_input` when that data is absent.
 Approach ported from: PXDesignBench (Apache-2.0) multi-state design scoring.
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 from protgauge.core import EvaluationContext, MetricSpec, register_metric

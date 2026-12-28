@@ -4,6 +4,7 @@ PDB structure reader wrapping Bio.PDB.
 Returns a Bio.PDB.Structure object.  Raises ``DependencyNotInstalledError``
 if Biopython is absent.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

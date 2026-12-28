@@ -21,6 +21,7 @@ distinction is required by the handoff ("must distinguish predicted-
 disulfide vs missing-SG-atom; don't count missing-coordinate cysteine as
 definitely unpaired").
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -66,7 +67,7 @@ def _match_disulfides(ctx: EvaluationContext, bond_distance: float = _BOND_DISTA
         if n >= 2:
             coords = np.array([a.coord for _, _, a in with_sg], dtype=float)
             diff = coords[:, None, :] - coords[None, :, :]
-            dist = np.sqrt((diff ** 2).sum(axis=-1))
+            dist = np.sqrt((diff**2).sum(axis=-1))
             np.fill_diagonal(dist, np.inf)
 
             # Candidate cost matrix: only pairs within bond_distance are

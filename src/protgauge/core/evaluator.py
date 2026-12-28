@@ -19,13 +19,17 @@ Special cases
 - A function may return a ``MetricResult`` directly, which is passed
   through unchanged (used by metrics with custom NA logic).
 """
+
 from __future__ import annotations
 
+import concurrent.futures
 import logging
 import time
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from protgauge.core.context import EvaluationContext
+from protgauge.core.exceptions import DependencyNotInstalledError, MissingInputError
 from protgauge.core.registry import MetricRegistry, get_registry
 from protgauge.core.result import MetricResult
 
@@ -144,15 +148,25 @@ class Evaluator:
             try:
                 value = fn(context, **kwargs)
                 runtime = time.perf_counter() - t0
-                results.extend(
-                    self._wrap_value(value, spec, context, runtime, kwargs)
+                results.extend(self._wrap_value(value, spec, context, runtime, kwargs))
+            except MissingInputError as exc:
+                log.debug("Metric %s missing input: %s", name, exc)
+                results.append(
+                    MetricResult.missing_input(
+                        sample_id=context.sample_id, spec=spec, missing=str(exc)
+                    )
+                )
+            except DependencyNotInstalledError as exc:
+                log.debug("Metric %s missing dependency: %s", name, exc)
+                results.append(
+                    MetricResult.dependency_error(
+                        sample_id=context.sample_id, spec=spec, dep=exc.package
+                    )
                 )
             except Exception as exc:
                 log.debug("Metric %s failed: %s", name, exc, exc_info=True)
                 results.append(
-                    MetricResult.compute_error(
-                        sample_id=context.sample_id, spec=spec, exc=exc
-                    )
+                    MetricResult.compute_error(sample_id=context.sample_id, spec=spec, exc=exc)
                 )
         return results
 
@@ -206,9 +220,7 @@ class Evaluator:
                     )
                 )
             return out
-        raise TypeError(
-            f"Metric {spec.name} returned unsupported type {type(value).__name__}"
-        )
+        raise TypeError(f"Metric {spec.name} returned unsupported type {type(value).__name__}")
 
     # ------------------------------------------------------------------
     def evaluate_batch(
@@ -216,9 +228,18 @@ class Evaluator:
         contexts: Sequence[EvaluationContext],
         metrics: str | Sequence[str] | None = "all",
         parameters: dict[str, dict[str, Any]] | None = None,
+        n_workers: int = 1,
     ) -> list[MetricResult]:
-        """Evaluate many contexts, collecting all results."""
-        all_results: list[MetricResult] = []
-        for ctx in contexts:
-            all_results.extend(self.evaluate(ctx, metrics, parameters))
+        """Evaluate many contexts, collecting all results in input order."""
+        if n_workers <= 1 or len(contexts) <= 1:
+            all_results: list[MetricResult] = []
+            for ctx in contexts:
+                all_results.extend(self.evaluate(ctx, metrics, parameters))
+            return all_results
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=n_workers) as pool:
+            per_ctx = list(pool.map(lambda ctx: self.evaluate(ctx, metrics, parameters), contexts))
+        all_results = []
+        for batch in per_ctx:
+            all_results.extend(batch)
         return all_results

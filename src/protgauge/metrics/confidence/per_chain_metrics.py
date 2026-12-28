@@ -6,6 +6,7 @@ Per-chain pLDDT metrics: confidence broken down by individual chains.
 - confidence.target_plddt: Average pLDDT over all target chains
 - confidence.plddt_variance_per_chain: Variance of pLDDT within each chain
 """
+
 from __future__ import annotations
 
 import numpy as np

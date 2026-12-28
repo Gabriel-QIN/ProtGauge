@@ -3,6 +3,7 @@ Chain and atom mapping between a predicted model and a reference structure.
 
 Requires Bio.PDB; raises DependencyNotInstalledError otherwise.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -16,8 +17,8 @@ def chain_mapping(model: Any, reference: Any) -> dict[str, str]:
     is unavailable.
     """
     try:
-        from Bio.PDB import PPBuilder
         from Bio import pairwise2
+        from Bio.PDB import PPBuilder
     except ImportError:
         # Positional fallback
         try:

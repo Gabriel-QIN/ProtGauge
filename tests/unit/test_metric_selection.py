@@ -11,6 +11,7 @@ Covers three previously-observed defects:
    was treated as an unknown token and silently produced no results.
 3. Metric discovery must leave no module import warnings behind.
 """
+
 from __future__ import annotations
 
 import logging

@@ -25,6 +25,7 @@ established universal clipping consensus motif exists in the literature
 (clipping susceptibility is structure/context dependent); this is therefore
 intentionally omitted rather than fabricated.
 """
+
 from __future__ import annotations
 
 import re
@@ -66,9 +67,7 @@ def cysteine_count(ctx: EvaluationContext) -> float:
     MetricSpec(
         name="developability.n_glycosylation_site_count",
         category="developability",
-        description=(
-            "Count of N-X-[S/T] (X != P) N-linked glycosylation sequons"
-        ),
+        description=("Count of N-X-[S/T] (X != P) N-linked glycosylation sequons"),
         version="1.0.0",
         unit="count",
         direction="none",

@@ -3,6 +3,7 @@
 Ported from: PXDesignBench (Apache-2.0) and FoldMetrics.
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 from protgauge.core import EvaluationContext, MetricSpec, register_metric
@@ -10,7 +11,7 @@ from protgauge.core.exceptions import MissingInputError
 
 # Biopython ProtParam does the heavy lifting here
 _ACIDIC = ("D", "E")
-_BASIC  = ("K", "R", "H")
+_BASIC = ("K", "R", "H")
 
 
 def _get_sequence(ctx: EvaluationContext) -> str:
@@ -104,6 +105,7 @@ def fraction_positive(ctx: EvaluationContext) -> float:
 )
 def developability_gravy(ctx: EvaluationContext) -> float:
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
+
     seq = _get_sequence(ctx)
     return float(ProteinAnalysis(seq).gravy())
 
@@ -123,5 +125,6 @@ def developability_gravy(ctx: EvaluationContext) -> float:
 )
 def molar_extinction(ctx: EvaluationContext) -> float:
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
+
     seq = _get_sequence(ctx)
     return float(ProteinAnalysis(seq).molar_extinction_coefficient()[0])

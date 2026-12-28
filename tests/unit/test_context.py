@@ -1,8 +1,8 @@
 """Unit tests for EvaluationContext."""
+
 from __future__ import annotations
 
 import numpy as np
-import pytest
 
 from protgauge.core.context import EvaluationContext
 
@@ -38,5 +38,5 @@ def test_cache_get_or_compute():
     ctx = EvaluationContext(sample_id="s1")
     v1 = ctx.cache_get_or_compute("arr", compute)
     v2 = ctx.cache_get_or_compute("arr", compute)
-    assert call_count[0] == 1   # only computed once
+    assert call_count[0] == 1  # only computed once
     np.testing.assert_array_equal(v1, v2)

@@ -5,6 +5,7 @@ BSA = SASA(A) + SASA(B) - SASA(AB).
 Uses Bio.PDB.SASA (ShrakeRupley) which is available in Biopython >= 1.80.
 Fallback: freesasa if installed.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -26,15 +27,13 @@ def _sasa_biopython(structure) -> float:
 
 
 def _bsa(ctx: EvaluationContext) -> float:
-    full_sasa = ctx.cache_get_or_compute(
-        "sasa_full", lambda: _sasa_biopython(ctx.structure)
-    )
+    full_sasa = ctx.cache_get_or_compute("sasa_full", lambda: _sasa_biopython(ctx.structure))
 
     # Build sub-structures for binder and target
     try:
-        from Bio.PDB import PDBIO, Select
-        from Bio.PDB import PDBParser
         import io
+
+        from Bio.PDB import PDBIO, PDBParser, Select
     except ImportError as exc:
         raise DependencyNotInstalledError("biopython", "bio") from exc
 
@@ -46,6 +45,7 @@ def _bsa(ctx: EvaluationContext) -> float:
             return chain.id in self._chains
 
     from Bio.PDB.SASA import ShrakeRupley
+
     sr = ShrakeRupley()
 
     def _sasa_chains(chains: tuple[str, ...]) -> float:
@@ -103,6 +103,7 @@ def bsa(ctx: EvaluationContext) -> float:
 )
 def n_contacts(ctx: EvaluationContext, threshold: float = 8.0) -> float:
     from protgauge.geometry.contacts import interface_contacts as _ifc
+
     binder_ca = _chain_ca(ctx.structure, ctx.binder_chains)
     target_ca = _chain_ca(ctx.structure, ctx.target_chains)
     if len(binder_ca) == 0 or len(target_ca) == 0:

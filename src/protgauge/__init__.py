@@ -5,11 +5,13 @@ Importing this module also triggers built-in metric discovery so that
 ``from protgauge import evaluate`` gives a fully-populated registry with
 zero extra steps for the user.
 """
+
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from protgauge.core.context import EvaluationContext
 from protgauge.core.evaluator import Evaluator
@@ -18,7 +20,7 @@ from protgauge.core.result import MetricResult
 
 log = logging.getLogger(__name__)
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 
 def load_metrics(extra_paths: Sequence[str | Path] | None = None) -> None:
@@ -73,4 +75,10 @@ def evaluate(
     return evaluator.evaluate(context, metrics, parameters)
 
 
-from protgauge.core import *  # noqa: E402,F401  (re-export core API)
+from protgauge.benchmark import (  # noqa: E402,F401
+    BenchmarkResult,
+    BenchmarkRunner,
+    BenchmarkSample,
+    evaluate_benchmark,
+)
+from protgauge.core import *  # noqa: E402,F401,F403  (re-export core API)

@@ -11,6 +11,7 @@ Public helper
 ``assign_secondary_structure(structure) -> str`` returns the H/E/L string for
 callers that want the raw assignment rather than a metric record.
 """
+
 from __future__ import annotations
 
 import math

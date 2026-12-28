@@ -9,6 +9,7 @@ pDockQ formula (original, Bryant & Elofsson 2022, doi:10.1038/s41492-022-00432-3
 pDockQ2 (Bryant & Elofsson 2023, doi:10.1093/bioinformatics/btac637) adds
 an ipTM correction; a simplified linear combination is used here.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -16,7 +17,6 @@ import numpy as np
 from protgauge.core.context import EvaluationContext
 from protgauge.core.metric import MetricSpec
 from protgauge.core.registry import register_metric
-from protgauge.core.result import MetricResult
 
 
 def _interface_mean_plddt(ctx: EvaluationContext, contact_threshold: float = 5.0) -> float:
@@ -97,6 +97,6 @@ def pdockq2(ctx: EvaluationContext) -> float:
         0.796 * iptm
         + 0.061 * mean_plddt_inter
         - 0.0153 * iptm * mean_plddt_inter
-        - 0.0000067 * mean_plddt_inter ** 2
+        - 0.0000067 * mean_plddt_inter**2
         - 0.013
     )

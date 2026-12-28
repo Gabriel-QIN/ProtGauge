@@ -3,6 +3,7 @@ pTM / ipTM metrics, ported from FoldMetrics.
 
 These read directly off the ConfidenceRecord (parsed by adapters).
 """
+
 from __future__ import annotations
 
 from protgauge.core.context import EvaluationContext
@@ -69,7 +70,7 @@ def ranking_confidence(ctx: EvaluationContext) -> float:
     """AlphaFold-Multimer ranking confidence: 0.8*ipTM + 0.2*pTM."""
     ptm_val = getattr(ctx.confidence, "ptm", None)
     iptm_val = getattr(ctx.confidence, "iptm", None)
-    
+
     if iptm_val is not None and ptm_val is not None:
         return float(0.8 * iptm_val + 0.2 * ptm_val)
     elif ptm_val is not None:

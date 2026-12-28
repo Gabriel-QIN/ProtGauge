@@ -1,9 +1,11 @@
 """
 Superposition and scoring via the Kabsch algorithm (numpy only).
 """
+
 from __future__ import annotations
 
 import numpy as np
+
 from protgauge.core.exceptions import GeometryError
 
 
@@ -28,9 +30,7 @@ def superpose(
     rmsd : float, Å
     """
     if coords_mob.shape != coords_ref.shape or coords_mob.ndim != 2 or coords_mob.shape[1] != 3:
-        raise GeometryError(
-            f"Shape mismatch: mobile {coords_mob.shape} vs ref {coords_ref.shape}"
-        )
+        raise GeometryError(f"Shape mismatch: mobile {coords_mob.shape} vs ref {coords_ref.shape}")
     n = coords_mob.shape[0]
     if n < 3:
         raise GeometryError("Need ≥ 3 atoms for superposition")
@@ -48,7 +48,7 @@ def superpose(
 
     rotated = mob @ R.T
     diff = rotated - ref
-    rmsd = float(np.sqrt((diff ** 2).sum() / n))
+    rmsd = float(np.sqrt((diff**2).sum() / n))
     t = c_ref - c_mob @ R.T
     return R, t, rmsd
 
@@ -74,14 +74,14 @@ def tm_score(
     _, _, _ = superpose(coords_pred, coords_ref)  # validate shapes
 
     n = coords_ref.shape[0]
-    l = length if length is not None else n
+    norm_len = length if length is not None else n
     # d0: scale parameter, minimum 0.5 Å
-    d0 = max(1.24 * (l - 15) ** (1.0 / 3.0) - 1.8, 0.5)
+    d0 = max(1.24 * (norm_len - 15) ** (1.0 / 3.0) - 1.8, 0.5)
 
     # Rotate mobile onto ref
     R, t, _ = superpose(coords_pred, coords_ref)
     rotated = coords_pred @ R.T + (coords_ref.mean(0) - coords_pred.mean(0) @ R.T)
 
     d_i = np.sqrt(((rotated - coords_ref) ** 2).sum(axis=1))
-    score = float((1.0 / (1.0 + (d_i / d0) ** 2)).sum() / l)
+    score = float((1.0 / (1.0 + (d_i / d0) ** 2)).sum() / norm_len)
     return score

@@ -1,7 +1,9 @@
 """Unit tests for interface.lddt metric."""
+
 from __future__ import annotations
 
 import pytest
+
 from protgauge.core.context import EvaluationContext
 
 
@@ -88,11 +90,11 @@ def test_lddt_caching(tmp_path):
 
 def test_lddt_direction(tmp_path):
     """Test that lDDT is higher_better in the registry."""
-    from protgauge.metrics.interface.lddt import lddt
     from protgauge.core.registry import get_registry
+    from protgauge.metrics.interface.lddt import lddt
 
     ctx = _ctx_from_pdb_pair(tmp_path, MODEL_LDDT_PDB, REF_LDDT_PDB)
-    score = lddt(ctx)
+    lddt(ctx)
 
     registry = get_registry()
     spec = registry.get_spec("interface.lddt")

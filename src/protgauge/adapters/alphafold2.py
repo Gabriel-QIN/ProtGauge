@@ -4,6 +4,7 @@ Parses ColabFold `*_scores.json` and `*_pae.json` files.
 License: Adapter code MIT; upstream ColabFold Apache-2.0.
 See THIRD_PARTY_NOTICES.md.
 """
+
 from __future__ import annotations
 
 import json
@@ -33,7 +34,7 @@ def load_colabfold_confidence(
     ConfidenceRecord with plddt, pae, ptm, iptm.
     """
     scores_path = Path(scores_path)
-    with open(scores_path, "r", encoding="utf-8") as f:
+    with open(scores_path, encoding="utf-8") as f:
         scores = json.load(f)
 
     plddt = np.array(scores.get("plddt", []), dtype=float)
@@ -44,7 +45,7 @@ def load_colabfold_confidence(
     if pae_path:
         pae_path = Path(pae_path)
         if pae_path.exists():
-            with open(pae_path, "r", encoding="utf-8") as f:
+            with open(pae_path, encoding="utf-8") as f:
                 pae_data = json.load(f)
             # ColabFold PAE format: list[list[float]]
             pae = np.array(pae_data.get("pae", []), dtype=float)

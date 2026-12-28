@@ -59,6 +59,7 @@ available. A simpler, clearly-separate heuristic
 ``..._largest_hydrophobic_patch_area``) is also provided per the handoff's
 explicit fallback instruction, and is NOT a SAP computation.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -74,26 +75,69 @@ from protgauge.core.registry import register_metric
 # surface area (A^2), extended Gly-X-Gly tripeptide values. Standard table
 # widely reproduced in structural biology literature.
 _MAX_SIDECHAIN_SASA = {
-    "ALA": 67.0, "ARG": 196.0, "ASN": 113.0, "ASP": 106.0, "CYS": 104.0,
-    "GLN": 144.0, "GLU": 138.0, "GLY": 0.0, "HIS": 151.0, "ILE": 140.0,
-    "LEU": 137.0, "LYS": 167.0, "MET": 160.0, "PHE": 175.0, "PRO": 105.0,
-    "SER": 80.0, "THR": 102.0, "TRP": 217.0, "TYR": 187.0, "VAL": 117.0,
+    "ALA": 67.0,
+    "ARG": 196.0,
+    "ASN": 113.0,
+    "ASP": 106.0,
+    "CYS": 104.0,
+    "GLN": 144.0,
+    "GLU": 138.0,
+    "GLY": 0.0,
+    "HIS": 151.0,
+    "ILE": 140.0,
+    "LEU": 137.0,
+    "LYS": 167.0,
+    "MET": 160.0,
+    "PHE": 175.0,
+    "PRO": 105.0,
+    "SER": 80.0,
+    "THR": 102.0,
+    "TRP": 217.0,
+    "TYR": 187.0,
+    "VAL": 117.0,
 }
 
 # Black & Mould (1991) normalized hydrophobicity scale, Anal Biochem
 # 193:72-82 — the scale referenced by Chennamsetty et al. 2009 for SAP.
 _BLACK_MOULD_HYDROPHOBICITY = {
-    "ALA": 0.616, "ARG": 0.000, "ASN": 0.236, "ASP": 0.028, "CYS": 0.680,
-    "GLN": 0.251, "GLU": 0.043, "GLY": 0.501, "HIS": 0.165, "ILE": 0.943,
-    "LEU": 0.943, "LYS": 0.283, "MET": 0.738, "PHE": 1.000, "PRO": 0.711,
-    "SER": 0.359, "THR": 0.450, "TRP": 0.878, "TYR": 0.880, "VAL": 0.825,
+    "ALA": 0.616,
+    "ARG": 0.000,
+    "ASN": 0.236,
+    "ASP": 0.028,
+    "CYS": 0.680,
+    "GLN": 0.251,
+    "GLU": 0.043,
+    "GLY": 0.501,
+    "HIS": 0.165,
+    "ILE": 0.943,
+    "LEU": 0.943,
+    "LYS": 0.283,
+    "MET": 0.738,
+    "PHE": 1.000,
+    "PRO": 0.711,
+    "SER": 0.359,
+    "THR": 0.450,
+    "TRP": 0.878,
+    "TYR": 0.880,
+    "VAL": 0.825,
 }
 
 _BACKBONE_ATOMS = frozenset({"N", "CA", "C", "O", "OXT"})
 
-_NONPOLAR_RESIDUES = frozenset({
-    "ALA", "VAL", "LEU", "ILE", "MET", "PHE", "TRP", "PRO", "GLY", "CYS",
-})
+_NONPOLAR_RESIDUES = frozenset(
+    {
+        "ALA",
+        "VAL",
+        "LEU",
+        "ILE",
+        "MET",
+        "PHE",
+        "TRP",
+        "PRO",
+        "GLY",
+        "CYS",
+    }
+)
 _CHARGED_RESIDUES = frozenset({"ARG", "LYS", "HIS", "ASP", "GLU"})
 _POLAR_RESIDUES = frozenset({"SER", "THR", "ASN", "GLN", "TYR"})
 
@@ -122,6 +166,7 @@ def _standard_residues(structure):
 
 def _compute_atom_sasa(ctx: EvaluationContext) -> dict:
     """Compute and cache per-atom SASA keyed by Bio.PDB atom ``full_id``."""
+
     def _compute():
         structure = _require_structure(ctx)
         sr = _shrake_rupley()
@@ -137,6 +182,7 @@ def _compute_atom_sasa(ctx: EvaluationContext) -> dict:
 
 def _residue_sidechain_sasa(ctx: EvaluationContext) -> dict:
     """Cache: residue full_id -> (resname, sidechain_sasa, total_sasa)."""
+
     def _compute():
         atom_sasa = _compute_atom_sasa(ctx)
         structure = _require_structure(ctx)
@@ -158,6 +204,7 @@ def _residue_sidechain_sasa(ctx: EvaluationContext) -> dict:
 # ---------------------------------------------------------------------------
 # D04a: bulk SASA composition
 # ---------------------------------------------------------------------------
+
 
 @register_metric(
     MetricSpec(
@@ -261,6 +308,7 @@ def sasa_nonpolar_fraction(ctx: EvaluationContext) -> float:
 # D04b: surface hydrophobic patch heuristic (separate from SAP)
 # ---------------------------------------------------------------------------
 
+
 @register_metric(
     MetricSpec(
         name="developability.surface_hydrophobic_patch_count",
@@ -278,7 +326,9 @@ def sasa_nonpolar_fraction(ctx: EvaluationContext) -> float:
         source="ProtGauge heuristic (connected-components on exposed-hydrophobic residue graph)",
     )
 )
-def surface_hydrophobic_patch_count(ctx: EvaluationContext, relative_sasa_threshold: float = 0.25, contact_cutoff: float = 8.0) -> float:
+def surface_hydrophobic_patch_count(
+    ctx: EvaluationContext, relative_sasa_threshold: float = 0.25, contact_cutoff: float = 8.0
+) -> float:
     clusters = _hydrophobic_patch_clusters(ctx, relative_sasa_threshold, contact_cutoff)
     return float(len(clusters))
 
@@ -299,7 +349,9 @@ def surface_hydrophobic_patch_count(ctx: EvaluationContext, relative_sasa_thresh
         source="ProtGauge heuristic (connected-components on exposed-hydrophobic residue graph)",
     )
 )
-def largest_hydrophobic_patch_area(ctx: EvaluationContext, relative_sasa_threshold: float = 0.25, contact_cutoff: float = 8.0) -> float:
+def largest_hydrophobic_patch_area(
+    ctx: EvaluationContext, relative_sasa_threshold: float = 0.25, contact_cutoff: float = 8.0
+) -> float:
     clusters = _hydrophobic_patch_clusters(ctx, relative_sasa_threshold, contact_cutoff)
     if not clusters:
         return 0.0
@@ -311,7 +363,9 @@ def largest_hydrophobic_patch_area(ctx: EvaluationContext, relative_sasa_thresho
     return float(best)
 
 
-def _hydrophobic_patch_clusters(ctx: EvaluationContext, relative_sasa_threshold: float, contact_cutoff: float) -> list:
+def _hydrophobic_patch_clusters(
+    ctx: EvaluationContext, relative_sasa_threshold: float, contact_cutoff: float
+) -> list:
     """Connected components (via scipy.spatial.cKDTree) of exposed hydrophobic residues."""
     structure = _require_structure(ctx)
     residue_sasa = _residue_sidechain_sasa(ctx)
@@ -364,6 +418,3 @@ def _hydrophobic_patch_clusters(ctx: EvaluationContext, relative_sasa_threshold:
         clusters_map.setdefault(root, []).append(full_id)
 
     return list(clusters_map.values())
-
-
-

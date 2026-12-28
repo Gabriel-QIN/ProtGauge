@@ -5,6 +5,7 @@ Directional interface metrics: asymmetric confidence scores for interface pairs.
 - confidence.chain_pair_iptm: Per-chain-pair ipTM scores
 - confidence.native_ranking_score: Native ranking confidence score
 """
+
 from __future__ import annotations
 
 import numpy as np
