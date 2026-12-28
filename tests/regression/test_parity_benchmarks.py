@@ -232,3 +232,72 @@ def test_benchmark_clustering_ci_and_mannwhitney(tmp_path: Path):
     html_text = (out_dir / "report.html").read_text(encoding="utf-8")
     assert "Statistical Method Comparison (Mann-Whitney U)" in html_text
     assert "95% CI" in html_text
+
+
+def test_wc_base_pairing_and_duplex_grooves():
+    from protgauge.metrics.nucleic_acid.base_pairing import base_pairing_fraction
+    from protgauge.metrics.nucleic_acid.groove_geometry import (
+        major_groove_width,
+        minor_groove_width,
+    )
+
+    struct = Structure.Structure("duplex")
+    model = Model.Model(0)
+    c_a = Chain.Chain("A")
+    c_b = Chain.Chain("B")
+    seq_a = ["DA", "DC", "DG", "DT", "DA", "DG"]
+    seq_b = ["DT", "DG", "DC", "DA", "DT", "DC"]
+
+    for i in range(6):
+        theta = np.radians(i * 36.0)
+        z = i * 3.4
+        # Strand A base center at (-3, 0, z) rotated; Strand B at (+3, 0, z) -> 6.0 Å WC distance
+        ra = Residue.Residue((" ", i + 1, " "), seq_a[i], "")
+        pa = np.array([9.0 * np.cos(theta), 9.0 * np.sin(theta), z])
+        ba = np.array([-3.0 * np.cos(theta), -3.0 * np.sin(theta), z])
+        ra.add(Atom.Atom("P", pa, 0, 0, 0, "P", None, "P"))
+        ra.add(Atom.Atom("N1", ba, 0, 0, 0, "N", None, "N"))
+        c_a.add(ra)
+
+        rb = Residue.Residue((" ", i + 1, " "), seq_b[i], "")
+        pb = np.array([9.0 * np.cos(theta + 2.4), 9.0 * np.sin(theta + 2.4), z])
+        bb = np.array([3.0 * np.cos(theta), 3.0 * np.sin(theta), z])
+        rb.add(Atom.Atom("P", pb, 0, 0, 0, "P", None, "P"))
+        rb.add(Atom.Atom("N1", bb, 0, 0, 0, "N", None, "N"))
+        c_b.add(rb)
+
+    model.add(c_a)
+    model.add(c_b)
+    struct.add(model)
+
+    ctx = EvaluationContext(sample_id="duplex", structure=struct)
+    assert base_pairing_fraction(ctx) == 1.0
+    maj = major_groove_width(ctx)
+    min_w = minor_groove_width(ctx)
+    assert maj > min_w >= 5.0
+
+
+def test_fold_novelty_real_fingerprint_similarity():
+    from protgauge.metrics.novelty.sequence_novelty import fold_novelty_score
+
+    # Identical numeric fingerprint -> novelty 0.0
+    ctx_same = EvaluationContext(
+        sample_id="n1",
+        sequence="MAKTVL",
+        metadata={
+            "query_fold_fingerprint": [1.0, 0.0, 0.0],
+            "known_fold_fingerprints": [[1.0, 0.0, 0.0]],
+        },
+    )
+    assert abs(fold_novelty_score(ctx_same) - 0.0) < 1e-6
+
+    # Orthogonal fingerprint -> novelty 1.0
+    ctx_diff = EvaluationContext(
+        sample_id="n2",
+        sequence="MAKTVL",
+        metadata={
+            "query_fold_fingerprint": [1.0, 0.0, 0.0],
+            "known_fold_fingerprints": [[0.0, 1.0, 0.0]],
+        },
+    )
+    assert abs(fold_novelty_score(ctx_diff) - 1.0) < 1e-6

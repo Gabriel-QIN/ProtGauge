@@ -34,11 +34,11 @@ def _create_simple_structure():
     res2 = Residue.Residue((" ", 2, " "), "GLY", "")
 
     # Add backbone atoms to residue 1
-    n1 = Atom.Atom("N", np.array([0.0, 0.0, 0.0]), 0, 0, 0, "N", None, None)
-    ca1 = Atom.Atom("CA", np.array([1.5, 0.0, 0.0]), 0, 0, 0, "C", None, None)
-    cb1 = Atom.Atom("CB", np.array([1.5, 1.5, 0.0]), 0, 0, 0, "C", None, None)
-    c1 = Atom.Atom("C", np.array([2.5, 0.0, 0.0]), 0, 0, 0, "C", None, None)
-    o1 = Atom.Atom("O", np.array([2.5, -1.0, 0.0]), 0, 0, 0, "O", None, None)
+    n1 = Atom.Atom("N", np.array([0.0, 0.0, 0.0]), 0, 0, 0, "N", None, "N")
+    ca1 = Atom.Atom("CA", np.array([1.5, 0.0, 0.0]), 0, 0, 0, "C", None, "C")
+    cb1 = Atom.Atom("CB", np.array([1.5, 1.5, 0.0]), 0, 0, 0, "C", None, "C")
+    c1 = Atom.Atom("C", np.array([2.5, 0.0, 0.0]), 0, 0, 0, "C", None, "C")
+    o1 = Atom.Atom("O", np.array([2.5, -1.0, 0.0]), 0, 0, 0, "O", None, "O")
 
     res1.add(n1)
     res1.add(ca1)
@@ -47,10 +47,10 @@ def _create_simple_structure():
     res1.add(o1)
 
     # Add backbone atoms to residue 2
-    n2 = Atom.Atom("N", np.array([3.5, 0.0, 0.0]), 0, 0, 0, "N", None, None)
-    ca2 = Atom.Atom("CA", np.array([5.0, 0.0, 0.0]), 0, 0, 0, "C", None, None)
-    c2 = Atom.Atom("C", np.array([6.0, 0.0, 0.0]), 0, 0, 0, "C", None, None)
-    o2 = Atom.Atom("O", np.array([6.0, -1.0, 0.0]), 0, 0, 0, "O", None, None)
+    n2 = Atom.Atom("N", np.array([3.5, 0.0, 0.0]), 0, 0, 0, "N", None, "N")
+    ca2 = Atom.Atom("CA", np.array([5.0, 0.0, 0.0]), 0, 0, 0, "C", None, "C")
+    c2 = Atom.Atom("C", np.array([6.0, 0.0, 0.0]), 0, 0, 0, "C", None, "C")
+    o2 = Atom.Atom("O", np.array([6.0, -1.0, 0.0]), 0, 0, 0, "O", None, "O")
 
     res2.add(n2)
     res2.add(ca2)

@@ -77,8 +77,8 @@ ProtGauge registers **177 metrics** across **15 categories**.
 | `confidence.pae_interaction` | Mean PAE over the binder–target interface block | A | lower is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / AlphaFold2 |
 | `confidence.pae_interaction_symmetric` | Mean PAE over both interface blocks (binder→target + target→binder) | A | lower is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / AlphaFold2 |
 | `confidence.pae_symmetrized` | Mean of PAE(i,j) and PAE(j,i) for all pairs | A | lower is better | `confidence` | FoldMetrics / AlphaFold2 |
-| `confidence.pdockq` | pDockQ: model-level docking confidence from interface pLDDT | - | higher is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / Bryant & Elofsson 2022 (10.1038/s41492-022-00432-3) |
-| `confidence.pdockq2` | pDockQ2: multivariate regression model of PAE and interface pLDDT | - | higher is better | `confidence`, `binder_chains`, `target_chains` | FoldMetrics / Bryant & Elofsson 2023 (10.1093/bioinformatics/btac637) |
+| `confidence.pdockq` | pDockQ: sigmoid docking confidence from interface pLDDT and contact count | - | higher is better | `confidence`, `binder_chains`, `target_chains` | Bryant, Pozzati & Elofsson 2022 (10.1038/s41467-022-28865-w) |
+| `confidence.pdockq2` | pDockQ2: sigmoid docking confidence combining interface pLDDT and PAE/ipTM | - | higher is better | `confidence`, `binder_chains`, `target_chains` | Zhu, Shenoy, Kundrotas & Elofsson 2023 (10.1093/bioinformatics/btad424) |
 | `confidence.per_residue_plddt` | Per-residue pLDDT values | - | higher is better | `confidence` | FoldMetrics / AlphaFold2 |
 | `confidence.plddt_below_50_fraction` | Fraction of residues with pLDDT < 50 (disordered) | fraction | lower is better | `confidence` | FoldMetrics / AlphaFold2 |
 | `confidence.plddt_variance_per_chain` | Variance of pLDDT within each chain | - | - | `confidence` | ProtGauge |
@@ -251,7 +251,7 @@ ProtGauge registers **177 metrics** across **15 categories**.
 | Metric | Description | Unit | Direction | Requires | Source |
 |---|---|---|---|---|---|
 | `novelty.combined_novelty` | Combined sequence and structure novelty (geometric mean) | - | higher is better | `sequence`, `structure` | ProtGauge / Combined novelty assessment |
-| `novelty.fold_novelty_score` | Fold novelty: 1 - (structural similarity to known folds); higher = more novel | - | higher is better | `sequence` | ProtGauge / Structural novelty |
+| `novelty.fold_novelty_score` | Fold novelty: 1 - (structural/fingerprint similarity to known folds) | - | higher is better | `sequence` | ProtGauge / Structural novelty |
 | `novelty.is_novel` | 1.0 if max PDB identity < threshold (default 0.3), else 0.0 | bool | higher is better | `sequence` | PXDesignBench (Apache-2.0) |
 | `novelty.max_identity_to_pdb` | Maximum sequence identity to any sequence in the PDB (via MMseqs2). Requires ctx.properties['novelty.db_path'] pointing to an MMseqs2 PDB database. | - | lower is better | `sequence` | PXDesignBench (Apache-2.0) / MMseqs2 |
 | `novelty.sequence_identity_to_pdb` | Maximum sequence identity to any sequence in reference database (lower = more novel) | - | lower is better | `sequence` | ProtGauge / Sequence novelty |
@@ -267,10 +267,10 @@ ProtGauge registers **177 metrics** across **15 categories**.
 | Metric | Description | Unit | Direction | Requires | Source |
 |---|---|---|---|---|---|
 | `nucleic_acid.backbone_rmsd` | Phosphate-backbone RMSD of nucleic-acid chains vs reference | Å | lower is better | `structure`, `reference` | PXMeter (Apache-2.0) |
-| `nucleic_acid.base_pairing_fraction` | Fraction of standard Watson-Crick base pairs (A-T/U, G-C) in double-stranded nucleic acid | - | higher is better | `structure` | PXMeter (Apache-2.0) / Base pairing |
+| `nucleic_acid.base_pairing_fraction` | Fraction of standard Watson-Crick base pairs (A-T/U, G-C) in double-stranded nucleic acid | fraction | higher is better | `structure` | PXMeter (Apache-2.0) / Base pairing |
 | `nucleic_acid.has_nucleic_chains` | Whether the structure contains nucleic-acid chains (>= 80% NA residues) | bool | - | `structure` | PXMeter (Apache-2.0) |
-| `nucleic_acid.major_groove_width` | Estimated major groove width (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / Groove analysis |
-| `nucleic_acid.minor_groove_width` | Estimated minor groove width (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / Groove analysis |
+| `nucleic_acid.major_groove_width` | Estimated major groove width (Å) from cross-strand P-P distances | Å | - | `structure` | El Hassan & Calladine 1998 / PXMeter |
+| `nucleic_acid.minor_groove_width` | Estimated minor groove width (Å) from cross-strand P-P distances | Å | - | `structure` | El Hassan & Calladine 1998 / PXMeter |
 | `nucleic_acid.rise` | Helical rise per base pair step (Å) | Å | - | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |
 | `nucleic_acid.slide` | Lateral base step slide displacement perpendicular to helix axis (Å) | Å | lower is better | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |
 | `nucleic_acid.twist` | Helical twist angle (degrees per base pair) | ° | - | `structure` | PXMeter (Apache-2.0) / 3D helical geometry |

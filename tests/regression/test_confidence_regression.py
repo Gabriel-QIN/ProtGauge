@@ -23,27 +23,42 @@ def test_mean_plddt_regression():
 
 
 def test_pdockq_regression():
-    """Verify pDockQ formula against known value."""
-    from protgauge.metrics.confidence.pdockq import pdockq
+    """Verify pDockQ and pDockQ2 sigmoid formulas stay in [0, 1] and respond properly."""
+    from protgauge.metrics.confidence.pdockq import pdockq, pdockq2
 
-    plddt = np.array([80.0] * 50)
-    conf = ConfidenceRecord(plddt=plddt, model_name="test")
-    conf.chain_to_residue_indices = {"A": list(range(25)), "B": list(range(25, 50))}
-    ctx = EvaluationContext(
-        sample_id="reg2",
-        confidence=conf,
+    # Low pLDDT, few contacts
+    conf_low = ConfidenceRecord(plddt=np.array([50.0] * 50), iptm=0.3, model_name="low")
+    conf_low.chain_to_residue_indices = {"A": list(range(25)), "B": list(range(25, 50))}
+    ctx_low = EvaluationContext(
+        sample_id="reg2_low",
+        confidence=conf_low,
         binder_chains=("A",),
         target_chains=("B",),
     )
-    # Mock interface contacts in properties
-    ctx.properties["_interface_residues"] = (set(range(10)), set(range(10, 20)))
+    ctx_low.properties["_interface_residues"] = ({0, 1}, {25, 26})
 
-    result = pdockq(ctx)
-    # pDockQ = L / (1 + exp(-k*(x - x0))) + b
-    # With mean_plddt_inter = 80, L=0.710, x0=152.665, k=0.099, b=-0.021
-    # Expected ≈ -0.021 (since x=80 << x0=152)
-    assert isinstance(result, float)
-    assert -0.5 < result < 0.5
+    # High pLDDT, many contacts
+    conf_high = ConfidenceRecord(plddt=np.array([92.0] * 50), iptm=0.88, model_name="high")
+    conf_high.chain_to_residue_indices = {"A": list(range(25)), "B": list(range(25, 50))}
+    ctx_high = EvaluationContext(
+        sample_id="reg2_high",
+        confidence=conf_high,
+        binder_chains=("A",),
+        target_chains=("B",),
+    )
+    ctx_high.properties["_interface_residues"] = (set(range(20)), set(range(25, 45)))
+
+    q_low = pdockq(ctx_low)
+    q_high = pdockq(ctx_high)
+    assert 0.0 <= q_low <= 1.0
+    assert 0.0 <= q_high <= 1.0
+    assert q_high > q_low
+
+    q2_low = pdockq2(ctx_low)
+    q2_high = pdockq2(ctx_high)
+    assert 0.0 <= q2_low <= 1.0
+    assert 0.0 <= q2_high <= 1.0
+    assert q2_high > q2_low
 
 
 def test_pae_interaction_regression():

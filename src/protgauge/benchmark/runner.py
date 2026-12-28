@@ -124,6 +124,27 @@ class BenchmarkResult:
     batch_metrics: dict[str, dict[str, float]] = field(default_factory=dict)
     comparisons_df: pd.DataFrame = field(default_factory=pd.DataFrame)
 
+    def filter(
+        self,
+        criteria: dict[str, Any] | Sequence[str] = (),
+        *,
+        method: str | None = None,
+        sort_by: str | None = None,
+        ascending: bool = False,
+        top: int | None = None,
+    ) -> pd.DataFrame:
+        """Filter designs in ``wide_df`` using AND threshold criteria."""
+        from protgauge.pipeline import filter_designs
+
+        return filter_designs(
+            self.wide_df,
+            criteria,
+            method=method,
+            sort_by=sort_by,
+            ascending=ascending,
+            top=top,
+        )
+
     def save(self, output_dir: str | Path, *, html_report: bool = True) -> dict[str, Path]:
         """Write long CSV, wide CSV, summary CSV/JSON, comparisons CSV, and optional HTML report."""
         out = Path(output_dir)

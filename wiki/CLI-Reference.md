@@ -1,6 +1,6 @@
 # CLI Reference
 
-ProtGauge installs a `protgauge` console script.
+ProtGauge installs a `protgauge` console script (and supports `python -m protgauge`).
 
 ```bash
 protgauge --help
@@ -11,53 +11,20 @@ All commands below assume the package is installed; see [Installation](Installat
 
 ---
 
-## `protgauge metrics list`
-
-List registered metrics, grouped by category.
+## `protgauge metrics list` / `info`
 
 ```bash
 protgauge metrics list
 protgauge metrics list --category confidence
 protgauge metrics list --tags interface,binder
-```
-
-| Option | Description |
-|---|---|
-| `--category TEXT` | Show only one category, e.g. `confidence`, `structure`. |
-| `--tags TEXT` | Comma-separated tags; a metric matches if it carries any of them. |
-
-The direction column uses `↑` for higher-is-better, `↓` for lower-is-better and
-`-` for descriptive metrics.
-
----
-
-## `protgauge metrics info`
-
-Show the full specification of a single metric.
-
-```bash
 protgauge metrics info confidence.iptm
 ```
-
-```
-confidence.iptm
-  Category:    confidence
-  Description: Interface predicted TM-score
-  Version:     1.0.0
-  Unit:        (dimensionless)
-  Direction:   higher_better
-  Requires:    confidence
-  Scope:       sample
-  Source:      AlphaFold-Multimer
-```
-
-Exits with status 1 if the metric is not registered.
 
 ---
 
 ## `protgauge presets`
 
-List every preset with its description.
+List all built-in presets with descriptions.
 
 ```bash
 protgauge presets
@@ -69,104 +36,74 @@ See [Presets](Presets) for the metrics inside each one.
 
 ## `protgauge score`
 
-Batch-evaluate structures and write a CSV.
+Evaluate a single structure, a directory, or a manifest file (`.csv`/`.tsv`/`.json`/`.jsonl`).
 
 ```bash
-protgauge score PREDICTIONS [OPTIONS]
-```
+# Preset over a directory (long CSV output)
+protgauge score predictions/ --preset protein_binder -o results.csv --wide-output wide.csv
 
-`PREDICTIONS` is either a directory — scanned for `*.pdb` and `*.cif` — or a
-single structure file.
+# Single-file JSON stdout mode (for Nextflow / Snakemake / Slurm / jq)
+protgauge score design.pdb --preset monomer --format json
 
-| Option | Description |
-|---|---|
-| `--metrics TEXT` | Comma-separated metric names, or `all`. |
-| `--preset TEXT` | Preset name, e.g. `protein_binder`. Takes precedence over `--metrics`. |
-| `--reference PATH` | Reference structure for comparison metrics (RMSD, TM-score, lDDT, DockQ). |
-| `-o, --output PATH` | Output CSV path. Defaults to `results.csv`. |
-| `--plugin PATH` | Load custom metrics from a Python file. Repeatable. |
-
-You must pass either `--metrics` or `--preset`.
-
-```bash
-# Preset over a directory
-protgauge score predictions/ --preset protein_binder -o binders.csv
-
-# Explicit metric list against a native structure
+# Parallel evaluation with reference and confidence auto-pairing
 protgauge score predictions/ \
-  --metrics structure.backbone_rmsd,structure.tm_score,structure.lddt \
-  --reference natives/1ycr.pdb \
-  -o structural.csv
-
-# Everything that can be computed
-protgauge score predictions/ --metrics all -o full.csv
-
-# With a custom metric file
-protgauge score predictions/ --metrics custom.my_metric --plugin my_metrics.py
+  --reference-dir backbones/ \
+  --confidence-dir confs/ \
+  --binder-chains A --target-chains B \
+  --preset protein_binder \
+  --workers 4 \
+  -o results.csv
 ```
 
-A structure that fails to evaluate is reported on stderr and skipped; the run
-continues. The command exits with status 1 only if no results at all were
-collected.
-
-### Output columns
-
-The CSV is one row per metric per sample, with `sample_id`, `metric_name`,
-`value`, `unit`, `status`, `message`, `entity_id` and timing fields.
+Key options: `--metrics`, `--preset`, `--reference`, `--reference-dir`,
+`--confidence-dir`, `--binder-chains`, `--target-chains`, `--workers`,
+`--recursive/--no-recursive`, `--format [csv|json|jsonl]`, `-o/--output`,
+`--wide-output`, `--plugin`.
 
 ---
 
-## `protgauge rank`
+## `protgauge benchmark`
 
-Rank samples by one metric from a results CSV.
+Full batch benchmark evaluation across one or multiple methods. Produces
+`results_long.csv`, `results_wide.csv`, `summary.csv`, `summary.json`,
+`comparisons.csv` (Mann-Whitney U when >= 2 methods), and a self-contained
+`report.html`.
 
 ```bash
-protgauge rank results.csv --metric confidence.iptm --direction desc
+protgauge benchmark predictions/ \
+  --multi-method \
+  --reference-dir native_refs/ \
+  --preset benchmark_default \
+  --workers 4 \
+  -o benchmark_results/
 ```
-
-| Option | Description |
-|---|---|
-| `--metric TEXT` | **Required.** Metric to rank by. |
-| `--direction [asc\|desc]` | Sort order. Default `desc`. |
-
-Use `desc` for higher-is-better metrics and `asc` for lower-is-better ones; the
-direction column in [Metrics Reference](Metrics-Reference) tells you which.
 
 ---
 
-## `protgauge stats`
+## `protgauge filter`
 
-Print mean and standard deviation for every metric in a results CSV, over the
-rows whose status is `ok`.
+Filter evaluated designs (long or wide CSV) with multiple AND threshold rules,
+sort, keep Top-N, and optionally copy winning structure files.
 
 ```bash
-protgauge stats results.csv
+protgauge filter benchmark_results/results_wide.csv \
+  --where "designability.scrmsd <= 2.0" \
+  --where "confidence.iptm >= 0.7" \
+  --where "structure.clashscore <= 15" \
+  --sort-by confidence.iptm --direction desc --top 50 \
+  --copy-structures predictions/ selected_pdbs/ \
+  -o selected.csv
 ```
 
 ---
 
-## Commands in progress
-
-`protgauge report` (HTML report generation) and `protgauge benchmark` (upstream
-parity suite) are registered but not yet implemented; they currently print a
-placeholder message.
-
----
-
-## A typical session
+## `protgauge rank` / `stats` / `report`
 
 ```bash
-# 1. See what is available
-protgauge presets
-protgauge metrics list --category confidence
-
-# 2. Score the campaign
-protgauge score predictions/ --preset protein_binder -o results.csv
-
-# 3. Inspect
-protgauge stats results.csv
-protgauge rank results.csv --metric confidence.iptm --direction desc
-protgauge rank results.csv --metric designability.scrmsd --direction asc
+protgauge rank results.csv --metric confidence.iptm --direction desc --top 20 -o top20.csv
+protgauge stats results.csv --method method_a
+protgauge report results.csv -o report.html --title "Campaign Report"
 ```
 
-For the equivalent Python calls, see [Python API](Python-API).
+For the equivalent Python API (`evaluate`, `DesignScorer`, `evaluate_benchmark`,
+`filter_designs`), see [Python API](Python-API).

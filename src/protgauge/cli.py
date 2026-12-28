@@ -4,8 +4,9 @@ Usage::
 
     protgauge metrics list
     protgauge metrics info <metric_name>
-    protgauge score <predictions_dir> --preset monomer --output results.csv
-    protgauge benchmark <input_dir_or_manifest> --preset benchmark_default --output-dir results/
+    protgauge score <predictions_dir_or_file> --preset monomer --format json
+    protgauge benchmark <input_dir_or_manifest> --preset benchmark_default -o results/
+    protgauge filter results/results_wide.csv --where "designability.scrmsd <= 2.0" --top 20
     protgauge rank results.csv --metric confidence.mean_plddt --top 20
     protgauge stats results.csv
     protgauge report results.csv --output report.html
@@ -13,6 +14,8 @@ Usage::
 
 from __future__ import annotations
 
+import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -30,6 +33,8 @@ import pandas as pd
 from protgauge import __version__
 from protgauge.core import get_registry
 from protgauge.presets import list_presets, load_preset
+
+_STRUCT_SUFFIXES = (".pdb", ".cif", ".mmcif", ".ent")
 
 
 def _split_chains(raw: str | None) -> tuple[str, ...]:
@@ -129,20 +134,26 @@ def metrics_info(metric_name: str):
     help="Directory of reference structures matched by stem",
 )
 @click.option(
-    "--confidence-dir", type=click.Path(exists=True), help="Directory of confidence JSON files"
+    "--confidence-dir",
+    type=click.Path(exists=True),
+    help="Directory of confidence JSON/NPZ files",
 )
 @click.option("--binder-chains", help="Comma-separated binder chain IDs (e.g., A)")
 @click.option("--target-chains", help="Comma-separated target chain IDs (e.g., B,C)")
 @click.option("--workers", default=1, show_default=True, type=int, help="Parallel worker threads")
+@click.option("--recursive/--no-recursive", default=True, show_default=True)
 @click.option(
-    "--recursive/--no-recursive", default=True, show_default=True, help="Scan subdirectories"
+    "--format",
+    "fmt",
+    type=click.Choice(["csv", "json", "jsonl"]),
+    default="csv",
+    show_default=True,
+    help="Output format; json/jsonl without -o writes cleanly to stdout",
 )
 @click.option(
-    "--output", "-o", type=click.Path(), help="Output long CSV path (default: results.csv)"
+    "--output", "-o", type=click.Path(), help="Output path (default: results.csv for csv)"
 )
-@click.option(
-    "--wide-output", type=click.Path(), help="Optional wide CSV path (one row per sample)"
-)
+@click.option("--wide-output", type=click.Path(), help="Optional wide CSV path")
 @click.option("--plugin", multiple=True, help="Path to custom metrics plugin file")
 def score(
     predictions: str,
@@ -155,22 +166,22 @@ def score(
     target_chains: str | None,
     workers: int,
     recursive: bool,
+    fmt: str,
     output: str | None,
     wide_output: str | None,
     plugin: tuple[str, ...],
 ):
-    """
-    Batch evaluate predictions in PREDICTIONS directory or manifest file.
-    """
+    """Evaluate predictions in PREDICTIONS directory, manifest file, or single structure."""
     from protgauge import load_metrics
     from protgauge.benchmark import evaluate_benchmark
 
     if plugin:
         load_metrics(extra_paths=list(plugin))
 
+    to_stdout = fmt in ("json", "jsonl") and not output
     if preset:
         selection: str | list[str] = preset
-        click.echo(f"Using preset {preset!r}.")
+        click.echo(f"Using preset {preset!r}.", err=to_stdout)
     elif metrics_arg:
         selection = (
             "all"
@@ -197,17 +208,34 @@ def score(
         click.echo("No results collected.", err=True)
         sys.exit(1)
 
-    out_path = output or "results.csv"
-    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    res.long_df.to_csv(out_path, index=False)
-    click.echo(
-        f"Evaluated {len(res.samples)} sample(s). Wrote {len(res.long_df)} rows to {out_path}"
-    )
+    if fmt in ("json", "jsonl"):
+        records = (
+            res.wide_df.where(pd.notna(res.wide_df), None).to_dict(orient="records")
+            if not res.wide_df.empty
+            else []
+        )
+        if fmt == "json":
+            payload = json.dumps(records[0] if len(records) == 1 else records, indent=2)
+        else:
+            payload = "\n".join(json.dumps(rec) for rec in records)
+        if output:
+            Path(output).parent.mkdir(parents=True, exist_ok=True)
+            Path(output).write_text(payload + "\n", encoding="utf-8")
+            click.echo(f"Wrote {len(records)} sample(s) to {output}")
+        else:
+            click.echo(payload)
+    else:
+        out_path = output or "results.csv"
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        res.long_df.to_csv(out_path, index=False)
+        click.echo(
+            f"Evaluated {len(res.samples)} sample(s). Wrote {len(res.long_df)} rows to {out_path}"
+        )
 
     if wide_output:
         Path(wide_output).parent.mkdir(parents=True, exist_ok=True)
         res.wide_df.to_csv(wide_output, index=False)
-        click.echo(f"Wrote wide table ({len(res.wide_df)} rows) to {wide_output}")
+        click.echo(f"Wrote wide table ({len(res.wide_df)} rows) to {wide_output}", err=to_stdout)
 
 
 # ---------------------------------------------------------------------------
@@ -221,16 +249,16 @@ def score(
 @click.option(
     "--preset", default=None, help="Preset name (default: benchmark_default when --metrics omitted)"
 )
-@click.option(
-    "--reference", type=click.Path(exists=True), help="Single reference structure for all samples"
-)
+@click.option("--reference", type=click.Path(exists=True), help="Single reference structure")
 @click.option(
     "--reference-dir",
     type=click.Path(exists=True),
     help="Directory of reference structures matched by stem",
 )
 @click.option(
-    "--confidence-dir", type=click.Path(exists=True), help="Directory of confidence JSON files"
+    "--confidence-dir",
+    type=click.Path(exists=True),
+    help="Directory of confidence JSON/NPZ files",
 )
 @click.option("--binder-chains", help="Comma-separated binder chain IDs")
 @click.option("--target-chains", help="Comma-separated target chain IDs")
@@ -238,9 +266,7 @@ def score(
     "--multi-method", is_flag=True, help="Treat immediate subdirectories as distinct methods"
 )
 @click.option("--workers", default=1, show_default=True, type=int, help="Parallel worker threads")
-@click.option(
-    "--recursive/--no-recursive", default=True, show_default=True, help="Scan subdirectories"
-)
+@click.option("--recursive/--no-recursive", default=True, show_default=True)
 @click.option(
     "--output-dir",
     "-o",
@@ -267,7 +293,7 @@ def benchmark(
     no_html: bool,
     plugin: tuple[str, ...],
 ):
-    """Run batch benchmark evaluation and write long/wide CSV, summary, and HTML report."""
+    """Run batch benchmark evaluation and write long/wide CSV, summary, comparisons, and HTML."""
     from protgauge import load_metrics
     from protgauge.benchmark import evaluate_benchmark
 
@@ -313,6 +339,79 @@ def benchmark(
 
 
 # ---------------------------------------------------------------------------
+# filter command
+# ---------------------------------------------------------------------------
+
+
+@main.command(name="filter")
+@click.argument("results_csv", type=click.Path(exists=True))
+@click.option(
+    "--where",
+    "rules",
+    multiple=True,
+    help="Filter expression, e.g. --where 'designability.scrmsd <= 2.0' (repeatable)",
+)
+@click.option("--method", help="Optional method name filter")
+@click.option("--sort-by", help="Metric name to sort passing designs by")
+@click.option("--direction", type=click.Choice(["asc", "desc"]), default="desc", show_default=True)
+@click.option("--top", default=None, type=int, help="Keep only top N passing designs")
+@click.option("--output", "-o", type=click.Path(), help="Write filtered wide CSV to this path")
+@click.option(
+    "--copy-structures",
+    nargs=2,
+    type=click.Path(),
+    metavar="SRC_DIR DST_DIR",
+    help="Copy winning structure files matching sample_id from SRC_DIR to DST_DIR",
+)
+def filter_cmd(
+    results_csv: str,
+    rules: tuple[str, ...],
+    method: str | None,
+    sort_by: str | None,
+    direction: str,
+    top: int | None,
+    output: str | None,
+    copy_structures: tuple[str, str] | None,
+):
+    """Filter evaluated designs by multi-metric thresholds and optionally copy winners."""
+    from protgauge.pipeline import filter_designs
+
+    df = pd.read_csv(results_csv)
+    filtered = filter_designs(
+        df,
+        criteria=list(rules),
+        method=method,
+        sort_by=sort_by,
+        ascending=(direction == "asc"),
+        top=top,
+    )
+
+    click.echo(f"Selected {len(filtered)} design(s) matching criteria.")
+    if not filtered.empty and not output:
+        click.echo(filtered.head(30).to_string(index=False))
+
+    if output:
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        filtered.to_csv(output, index=False)
+        click.echo(f"Wrote filtered results to {output}")
+
+    if copy_structures and not filtered.empty and "sample_id" in filtered.columns:
+        src_dir, dst_dir = Path(copy_structures[0]), Path(copy_structures[1])
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        index: dict[str, Path] = {}
+        for p in src_dir.rglob("*"):
+            if p.is_file() and p.suffix.lower() in _STRUCT_SUFFIXES:
+                index.setdefault(p.stem, p)
+        copied = 0
+        for sid in filtered["sample_id"].astype(str):
+            src_file = index.get(sid)
+            if src_file is not None:
+                shutil.copy2(src_file, dst_dir / src_file.name)
+                copied += 1
+        click.echo(f"Copied {copied}/{len(filtered)} structure file(s) to {dst_dir}")
+
+
+# ---------------------------------------------------------------------------
 # rank command
 # ---------------------------------------------------------------------------
 
@@ -323,7 +422,15 @@ def benchmark(
 @click.option("--direction", type=click.Choice(["asc", "desc"]), default="desc", show_default=True)
 @click.option("--method", help="Optional method name filter")
 @click.option("--top", default=20, show_default=True, type=int, help="Maximum rows to display")
-def rank(results_csv: str, metric: str, direction: str, method: str | None, top: int):
+@click.option("--output", "-o", type=click.Path(), help="Optional CSV path to write ranked rows")
+def rank(
+    results_csv: str,
+    metric: str,
+    direction: str,
+    method: str | None,
+    top: int,
+    output: str | None,
+):
     """Rank samples by a specific metric from results CSV."""
     df = pd.read_csv(results_csv)
     subset = df[(df["metric_name"] == metric) & (df["status"] == "ok")].copy()
@@ -335,6 +442,11 @@ def rank(results_csv: str, metric: str, direction: str, method: str | None, top:
 
     ascending = direction == "asc"
     subset = subset.sort_values("value", ascending=ascending).head(top)
+
+    if output:
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        subset.to_csv(output, index=False)
+        click.echo(f"Wrote {len(subset)} ranked rows to {output}")
 
     cols = [c for c in ["sample_id", "method", "value", "unit", "status"] if c in subset.columns]
     click.echo(f"\nTop {len(subset)} samples by {metric} ({direction}):\n")

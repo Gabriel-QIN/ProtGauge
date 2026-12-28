@@ -35,10 +35,11 @@ def _create_dna_structure(
         theta = np.radians(i * twist_deg)
         z = i * rise_ang
         p_pos = np.array([radius * np.cos(theta), radius * np.sin(theta), z], dtype=float)
-        res.add(Atom.Atom("P", p_pos, 0, 0, 0, "P", None, None))
+        res.add(Atom.Atom("P", p_pos, 0, 0, 0, "P", None, "P"))
         for atom_name, dx, dy in [("N1", 0.5, 0.0), ("C4", -0.5, 0.0), ("C6", 0.0, 0.0)]:
             pos = np.array([dx, dy, z], dtype=float)
-            res.add(Atom.Atom(atom_name, pos, 0, 0, 0, "C", None, None))
+            elem = "N" if atom_name.startswith("N") else "C"
+            res.add(Atom.Atom(atom_name, pos, 0, 0, 0, elem, None, elem))
         chain.add(res)
 
     model.add(chain)

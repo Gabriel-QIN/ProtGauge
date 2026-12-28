@@ -55,7 +55,7 @@ for r in results:
     print(f"{r.metric_name}: {r.value} {r.unit}")
 
 # Batch benchmark evaluation (directory, multi-method folder, or CSV/JSON manifest)
-from protgauge import evaluate_benchmark
+from protgauge import DesignScorer, evaluate_benchmark
 
 bench = evaluate_benchmark(
     "predictions/",
@@ -66,6 +66,11 @@ bench = evaluate_benchmark(
     output_dir="benchmark_results/",
 )
 print(bench.summary_df.head())
+
+# Drop-in pipeline scorer (accepts file paths directly, returns flat dict)
+scorer = DesignScorer(preset="protein_binder", binder_chains=("A",), target_chains=("B",))
+scores = scorer.score("pred.pdb", reference="backbone.pdb", confidence="auto")
+passed = scorer.passes(scores, {"designability.scrmsd": "<= 2.0", "confidence.iptm": ">= 0.7"})
 ```
 
 ### Command Line
@@ -80,8 +85,19 @@ protgauge metrics info confidence.iptm
 # Batch evaluation with preset
 protgauge score predictions/ --preset protein_binder -o results.csv
 
-# Full batch benchmark evaluation (long/wide CSV, summary JSON/CSV, HTML report)
+# Full batch benchmark evaluation (long/wide CSV, summary JSON/CSV, comparisons CSV, HTML report)
 protgauge benchmark predictions/ --multi-method --reference-dir references/ --workers 4 -o benchmark_results/
+
+# Filter winning designs and copy their PDB/mmCIF files to the next pipeline stage
+protgauge filter benchmark_results/results_wide.csv \
+    --where "designability.scrmsd <= 2.0" \
+    --where "confidence.iptm >= 0.7" \
+    --sort-by confidence.iptm --top 50 \
+    --copy-structures predictions/ selected_pdbs/ \
+    -o selected.csv
+
+# Single-file JSON stdout mode (Nextflow / Snakemake / Slurm friendly)
+protgauge score design.pdb --preset monomer --format json
 
 # Generate HTML report from results CSV
 protgauge report benchmark_results/results_long.csv -o report.html

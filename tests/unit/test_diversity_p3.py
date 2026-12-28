@@ -26,7 +26,7 @@ def _create_structure_with_ca():
     # Create 5 residues with Cα atoms
     for i in range(5):
         res = Residue.Residue((" ", i + 1, " "), "ALA", "")
-        ca = Atom.Atom("CA", np.array([i * 3.8, 0.0, 0.0]), 0, 0, 0, "C", None, None)
+        ca = Atom.Atom("CA", np.array([i * 3.8, 0.0, 0.0]), 0, 0, 0, "C", None, "C")
         res.add(ca)
         chain.add(res)
 

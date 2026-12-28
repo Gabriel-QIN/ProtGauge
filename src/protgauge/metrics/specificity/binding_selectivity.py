@@ -13,12 +13,26 @@ from protgauge.core.exceptions import MissingInputError
 
 
 def _sequence_similarity(seq1: str, seq2: str) -> float:
-    """Compute basic sequence similarity (% identity)."""
-    if len(seq1) != len(seq2) or len(seq1) == 0:
+    """Compute sequence identity in [0, 1], supporting unequal lengths."""
+    if not seq1 or not seq2:
         return 0.0
+    if len(seq1) == len(seq2):
+        return sum(1 for a, b in zip(seq1, seq2) if a == b) / len(seq1)
+    try:
+        from Bio.Align import PairwiseAligner
 
-    matches = sum(1 for a, b in zip(seq1, seq2) if a == b)
-    return matches / len(seq1)
+        aligner = PairwiseAligner()
+        aligner.mode = "global"
+        aligner.match_score = 1.0
+        aligner.mismatch_score = 0.0
+        aligner.open_gap_score = 0.0
+        aligner.extend_gap_score = 0.0
+        return float(aligner.score(seq1, seq2)) / max(len(seq1), len(seq2))
+    except ImportError:
+        min_len = min(len(seq1), len(seq2))
+        return sum(1 for a, b in zip(seq1[:min_len], seq2[:min_len]) if a == b) / max(
+            len(seq1), len(seq2)
+        )
 
 
 @register_metric(
