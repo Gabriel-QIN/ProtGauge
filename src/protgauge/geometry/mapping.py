@@ -12,12 +12,12 @@ from typing import Any
 def chain_mapping(model: Any, reference: Any) -> dict[str, str]:
     """Return {model_chain_id: ref_chain_id} based on sequence identity.
 
-    Uses Bio.PDB pairwise2 to find the best matching chain pairs.
+    Uses ``Bio.Align.PairwiseAligner`` to find the best matching chain pairs.
     Falls back to positional mapping (chain[0]→chain[0], …) when biopython
     is unavailable.
     """
     try:
-        from Bio import pairwise2
+        from Bio.Align import PairwiseAligner
         from Bio.PDB import PPBuilder
     except ImportError:
         # Positional fallback
@@ -40,6 +40,13 @@ def chain_mapping(model: Any, reference: Any) -> dict[str, str]:
     m_seqs = _seq(model)
     r_seqs = _seq(reference)
 
+    aligner = PairwiseAligner()
+    aligner.mode = "global"
+    aligner.match_score = 1.0
+    aligner.mismatch_score = 0.0
+    aligner.open_gap_score = 0.0
+    aligner.extend_gap_score = 0.0
+
     mapping: dict[str, str] = {}
     used_ref: set[str] = set()
     for mc, mseq in m_seqs.items():
@@ -50,8 +57,7 @@ def chain_mapping(model: Any, reference: Any) -> dict[str, str]:
                 continue
             if not mseq or not rseq:
                 continue
-            alns = pairwise2.align.globalxx(mseq, rseq, score_only=True)
-            score = float(alns) / max(len(mseq), len(rseq))
+            score = float(aligner.score(mseq, rseq)) / max(len(mseq), len(rseq))
             if score > best_score:
                 best_score = score
                 best_rc = rc

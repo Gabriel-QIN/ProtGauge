@@ -45,8 +45,9 @@ def test_sasa_per_residue_returns_dict(simple_ctx):
     result = sasa_per_residue(simple_ctx)
     assert isinstance(result, dict)
     assert len(result) > 0
-    # All values should be positive
-    assert all(v > 0 for v in result.values())
+    # Real Shrake-Rupley SASA is non-negative (buried core residues can be 0.0)
+    assert all(v >= 0 for v in result.values())
+    assert sum(result.values()) > 0
 
 
 def test_sasa_total_missing_structure():
